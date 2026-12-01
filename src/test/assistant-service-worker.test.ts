@@ -1,9 +1,15 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { runInNewContext } from "node:vm";
 import { expect, it, vi } from "vitest";
 
-const workerSource = readFileSync(resolve(process.cwd(), "public/assistant/sw.js"), "utf8");
+const prototypeRoot = resolve(process.cwd(), "docs/work/prototypes/assistant");
+const workerSource = readFileSync(resolve(prototypeRoot, "sw.js"), "utf8");
+
+it("keeps the unfinished assistant prototype out of the public build", () => {
+  expect(existsSync(resolve(process.cwd(), "public/assistant"))).toBe(false);
+  expect(existsSync(resolve(process.cwd(), "public/maree-jersey-logo.png"))).toBe(true);
+});
 
 type WorkerEvent = {
   request: { url: string; method: string; mode: string };
