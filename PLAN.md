@@ -57,6 +57,41 @@
 | 9 | Revue indépendante par bloc et corrections | 3–8 | Chaque auteur fournit ses preuves ; un relecteur distinct cherche les cas limites et reteste chaque correction, trois cycles maximum |
 | 10 | Recette finale par un testeur distinct et rapport de mise en service | 9 | Build, tests automatisés et parcours utilisateur rejoués ; preuves, limites et tâches propriétaire publiées dans `STATUS.md` |
 
+## Blocs d’exécution et fichiers autorisés
+
+Chaque auteur reçoit un brief sous `docs/work/briefs/`, n’édite que les fichiers listés et dépose son rapport dans son fichier propre sous `docs/work/reports/`. Les agents ne modifient pas `PLAN.md`, `STATUS.md`, `QUESTIONS.md` ni le même fichier qu’un autre auteur.
+
+| Bloc | Fichiers modifiables | Critère spécifique |
+| --- | --- | --- |
+| Surface de démo et données factices | `public/assistant/**`, `src/lib/store.ts` (après recherche de références), `src/test/assistant-service-worker.test.ts`, `docs/work/prototypes/assistant/**`, son propre rapport | Le prototype assistant ne se retrouve pas dans le build public ; les anciennes données de démonstration ne peuvent pas alimenter les comptes réels ; l’avertissement preview et le logo restent présents. |
+| Supabase local, migrations, sécurité, facturation SQL | `supabase/config.toml`, `supabase/migrations/**` (uniquement si un défaut est reproduit), `supabase/tests/**`, son propre rapport | Stack séparée par project ID et ports dédiés ; reconstruction et tests locaux reproductibles ; aucun autre projet Docker modifié. |
+| Parcours de compte et de marché | `src/routes/connexion.tsx`, `src/routes/verification.tsx`, `src/routes/restaurant.tsx`, `src/routes/espace-pecheur.tsx`, `src/routes/admin.tsx`, `src/components/notification-center.tsx`, `src/lib/shared-market.ts`, `src/lib/invoice-email.ts`, `src/lib/translations.ts`, nouveaux tests sous `src/lib/`, son propre rapport | Parcours et messages sûrs pour les deux professions ; pas d’élévation de rôle autonome, pas d’encaissement ; adresses de facturation, montant, stock et erreurs vérifiés par tests ciblés. |
+
+### Contrôle préalable des chevauchements et dépendances
+
+| Vérification | Résultat avant exécution |
+| --- | --- |
+| Surface de démo ↔ Supabase | Aucun fichier commun ; seul l’état final du build les relie, donc intégrer les deux avant la recette. |
+| Surface de démo ↔ parcours de compte/marché | Aucun fichier commun ; la surface n’édite pas le bandeau root ni les routes métier. |
+| Supabase ↔ parcours de compte/marché | Aucun fichier commun ; la recette utilisateur complète attend d’abord le projet local prêt. |
+| Surface de démo, cohérence interne | Déplacer l’artefact statique vers `docs/work/prototypes/assistant/` ou le retirer ; adapter le test existant pour vérifier qu’il n’est plus public ; ne supprimer aucun test. |
+| Supabase, cohérence interne | N’utiliser que le project ID et les ports neufs de cette recette ; vérifier les scripts de concurrence pour les ports codés en dur ; ne pas lier à un projet distant. |
+| Parcours de compte/marché, cohérence interne | Les nouveaux comptes pêcheurs demandent une vérification ; les tests OAuth ne doivent pas contacter Google ; les factures ouvrent un brouillon sans pièce jointe/envoi automatique. |
+
+### Rulings de cadrage
+
+- Ruling: conserver des fixtures fictives seulement dans la prévisualisation explicitement marquée et garder le catalogue réel vide — cela respecte à la fois la demande d’une maquette visible et l’interdiction de présenter des ventes inventées ; coût si erroné : l’aperçu paraîtra plus vide.
+- Ruling: sortir le prototype assistant de l’espace public et garder son code hors du dossier `public` — il est public sans authentification et n’a pas de moteur ; coût si erroné : cette page de démonstration ne sera plus accessible à la présentation.
+- Ruling: réserver un identifiant et des ports Supabase locaux dédiés sur la branche de travail — les ports et volumes par défaut sont déjà utilisés ; coût si erroné : l’application locale devra utiliser l’URL générée pour cette recette plutôt que les ports habituels.
+
+## Contraintes globales des auteurs et relecteurs
+
+- Lire `AGENTS.md` et le brief assigné. Écrire un rapport, lancer les vérifications de son périmètre, faire un auto-contrôle du diff et commiter le bloc terminé.
+- Ne jamais lire, imprimer, copier ni commiter de secrets. Ne pas lire le contenu de `supabase/.temp/` dans le worktree source.
+- Ne pas contacter Supabase distant, Google OAuth réel, Resend ou une autre messagerie ; ne pas appliquer de migration distante, fusionner ou déployer. Les scénarios de données utilisent uniquement le Supabase neuf local.
+- Ne pas supprimer de test pour obtenir un succès. Jusqu’à trois cycles auteur/relecteur sont prévus par bloc ; un résultat non exécuté reste marqué « non vérifié ».
+- Toutes les références UI et données de démo passent par le fournisseur et le dictionnaire de langue partagés ; conserver le SSR anglais et restaurer la langue sauvegardée après hydratation.
+
 ## Stratégie d’isolement locale
 
 - Garder les stacks et volumes existants intacts.
