@@ -1,11 +1,23 @@
-# Plan d’achèvement et de préparation au déploiement — Marée Jersey
+# Plan d’achèvement et de préparation au lancement — Marée Jersey
+
+## Addendum de cadrage — 4 décembre 2026
+
+Le propriétaire confirme que le produit visé est le service réel, sans preview ni espace de démonstration. Tout faux profil, lot fictif ou mode qui désactive inscription/commandes doit disparaître de l’interface livrée. Les fixtures synthétiques restent permises dans les tests isolés seulement. L’audit statique ci-dessous repère encore des composants preview dans le code : ils ne sont pas réputés retirés.
+
+Le propriétaire a fourni le lien Revolut Pro `http://revolut.me/alexanmbso` pour les paiements Marée provisoires. Il doit être présenté comme un lien externe de paiement manuel tant que son URL finale, son montant, son caractère récurrent et sa confirmation automatique n’ont pas été validés. Aucun paiement n’a été essayé. Les factures entre restaurants et pêcheurs restent échangées directement par e-mail; aucun paiement produit n’est encaissé par Marée.
+
+Le compte Gmail d’administration désigné est `mareejersey@gmail.com`. Cela identifie le compte demandé, mais ne prouve pas qu’il existe dans Supabase Auth ni qu’il a actuellement le rôle admin. Il faudra le provisionner par une procédure contrôlée après confirmation du domaine et du compte d’authentification, sans rôle auto-attribué à l’inscription.
+
+Le domaine est prévu pour mardi 8 décembre 2026; le nom exact n’est pas encore fourni. L’URL Google OAuth, l’URL de retour, l’expéditeur de notifications, les coordonnées et mentions légales devront être configurés/complétés pour ce domaine. L’office d’agents pour trier Gmail et factures est une phase post-lancement demandée par le propriétaire; il devra préparer des brouillons et rapprochements avec validation humaine avant envoi ou enregistrement d’un paiement.
+
+Trois spécialistes ont été mandatés en lecture seule pour la vérification indépendante : parcours métier, sécurité/Supabase, interface/livraison. Leurs résultats n’ont pas encore été reçus.
 
 État établi le 1 décembre 2026 à partir du dépôt local. Ce document décrit les constats de l’audit, pas des tests déjà réussis.
 
 ## Référence auditée
 
 - Worktree source : `logo-preview-worktree`, branche `codex/maree-auth-copy-20261126`, commit `b4a63527555c1110aa96c8af46478a898463b970`.
-- La branche diffère d’un commit de la référence locale `origin/main`, laquelle diffère elle aussi d’un commit. Aucune récupération distante n’a été faite pendant cet audit.
+- Au dernier contrôle local, l’arbre suivi de ce worktree correspondait à `origin/main` local (`git diff --quiet origin/main HEAD`); cela ne confirme pas l’état actuel du dépôt distant. Aucune récupération distante n’a été faite pendant cet audit.
 - Un dossier `supabase/.temp/` non suivi est présent dans le worktree source. Son contenu n’a pas été consulté ni copié. Le travail se poursuit dans un nouveau worktree propre, branche `codex/maree-completion-20261201`, au même commit.
 - Aucune suite de tests, compilation, migration ou déploiement n’a été exécutée pendant l’audit. Aucun fichier source n’a été modifié.
 
@@ -24,10 +36,10 @@
 - Inscription/connexion e-mail-mot de passe, réinitialisation, mise à jour du profil, OAuth Google et retour vers l’origine courante. Le texte d’inscription est neutre. La migration de base attribue initialement le rôle `restaurant`; un pêcheur doit demander le rôle professionnel et être validé par un processus de confiance.
 - Catalogue partagé, réservations transactionnelles, gestion des lots et des commandes, annulation, traces de commande et contrats RLS/stock concurrent.
 - Factures produits préparées en brouillon `mailto:` vers l’adresse professionnelle enregistrée. L’utilisateur doit vérifier l’adresse, joindre sa facture et envoyer lui-même le courriel. Les règlements pêcheur–restaurant restent externes à la plateforme.
-- Abonnement Marée de 19,99 £ par mois comme valeur par défaut de la migration, avec relevés mensuels et déclaration/vérification manuelle d’un paiement externe. Aucun prestataire ni encaissement en ligne n’est branché.
+- Abonnement Marée de 19,99 £ par mois comme valeur par défaut de la migration, avec relevés mensuels et déclaration/vérification manuelle d’un paiement externe. Le lien Revolut Pro fourni doit encore être validé et intégré comme lien externe manuel; aucun webhook ni encaissement automatique n’est vérifié.
 - QR privé/public de traçabilité, scanner, partage par jeton révocable et références externes marquées non vérifiées.
 - Centre de notifications persistant avec Realtime. Les Edge Functions d’e-mail de vérification attendent des secrets serveur et un expéditeur/destinataire configurés ; aucun envoi d’e-mail n’a été testé.
-- L’espace `/admin` existe et vérifie un rôle d’administration côté Supabase. Aucun compte administrateur actif n’a été confirmé pour cette recette.
+- L’espace `/admin` existe et vérifie un rôle d’administration côté Supabase. `mareejersey@gmail.com` est le compte demandé par le propriétaire, mais sa présence dans Supabase Auth et son rôle admin restent à vérifier.
 - Le bandeau de prévisualisation identifie les profils et lots fictifs. `public/assistant/` est toutefois un prototype accessible sans authentification, signale que son moteur IA est absent et simule explicitement une réponse préparée ; il ne doit pas être présenté comme une fonction opérationnelle.
 
 ## Écarts et risques avant démonstration ou lancement
@@ -36,7 +48,7 @@
 2. **Validation runtime** : les fonctionnalités ci-dessus ont été inspectées dans les sources mais pas jouées dans cette session. La dernière preuve écrite de `roadmap.md` est datée du 2 novembre et ne prouve pas l’état du commit courant.
 3. **Authentification et rôles** : le parcours Google, la confirmation e-mail, le rôle pêcheur approuvé et l’accès administrateur ont besoin d’essais distincts. Ne jamais attribuer un rôle par une saisie utilisateur libre.
 4. **Courriels** : `mailto:` prépare un brouillon, il n’envoie rien. Les notifications d’administration dépendent d’une configuration fournisseur d’e-mail côté serveur.
-5. **Données d’exemple** : les données fictives ne doivent apparaître que dans une prévisualisation explicitement signalée et isolée. La version destinée à des comptes réels doit commencer sans faux profils ni fausses disponibilités.
+5. **Surface preview** : le propriétaire ne veut plus de preview. Retirer les bannières, badges, données fictives, QR de démonstration et voies qui simulent des comptes/actions. Garder uniquement des fixtures dans les tests. Le catalogue réel doit refléter les données réellement publiées.
 6. **Prototype assistant** : sa route statique publique est inachevée et sans contrôle d’accès ; ne pas l’inclure dans la surface de la maquette présentée comme fonctionnelle avant de la retirer de la sortie publique ou de la connecter réellement.
 7. **Commercial et juridique** : les mentions légales indiquent un brouillon. L’identité, les coordonnées, la politique de confidentialité/conservation et la validation GST/règles de Jersey ne peuvent pas être inventées par l’équipe de développement.
 8. **Documentation** : README et feuille de route conservent des branches, PR, comptes de migrations, dates et validations antérieures qui ne correspondent pas au commit audité.
@@ -53,7 +65,7 @@
 | 5 | Valider auth, rôle pêcheur sur demande, espace admin, notifications/RLS | 3, 4 | Scénarios anonyme/restaurant/pêcheur/admin avec comptes locaux dédiés ; aucune notification externe envoyée |
 | 6 | Valider réservation, dernier stock, transitions, annulation, relevés, abonnement £19,99 et brouillon de facture | 3, 4 | Totaux figés cohérents, courriel adressé au contact du compte, paiements en ligne toujours désactivés |
 | 7 | Valider génération/scan/révocation QR et affichage public de traçabilité | 3, 4 | Lot de test local seulement, URL et révocation vérifiées, avertissement sur code externe non vérifié |
-| 8 | Fermer les surfaces de démonstration inachevées ; contrôler l’isolation des données fictives ; actualiser README/roadmap | 4–7 | Aucun prototype non opérationnel ni donnée fictive dans la sortie destinée aux comptes réels ; lancement local documenté |
+| 8 | Retirer tout mode preview/démo et prototype inachevé ; documenter le service réel | 4–7 | Aucune donnée fictive ni action simulée dans l’interface livrée ; fixtures réservées aux tests ; lancement local documenté |
 | 9 | Revue indépendante par bloc et corrections | 3–8 | Chaque auteur fournit ses preuves ; un relecteur distinct cherche les cas limites et reteste chaque correction, trois cycles maximum |
 | 10 | Recette finale par un testeur distinct et rapport de mise en service | 9 | Build, tests automatisés et parcours utilisateur rejoués ; preuves, limites et tâches propriétaire publiées dans `STATUS.md` |
 
@@ -80,7 +92,7 @@ Chaque auteur reçoit un brief sous `docs/work/briefs/`, n’édite que les fich
 
 ### Rulings de cadrage
 
-- Ruling: conserver des fixtures fictives seulement dans la prévisualisation explicitement marquée et garder le catalogue réel vide — cela respecte à la fois la demande d’une maquette visible et l’interdiction de présenter des ventes inventées ; coût si erroné : l’aperçu paraîtra plus vide.
+- Ruling remplacé le 4 décembre : aucun mode preview ni faux profil/lot dans l’interface officielle; les fixtures synthétiques sont réservées aux tests isolés.
 - Ruling: sortir le prototype assistant de l’espace public et garder son code hors du dossier `public` — il est public sans authentification et n’a pas de moteur ; coût si erroné : cette page de démonstration ne sera plus accessible à la présentation.
 - Ruling: réserver un identifiant et des ports Supabase locaux dédiés sur la branche de travail — les ports et volumes par défaut sont déjà utilisés ; coût si erroné : l’application locale devra utiliser l’URL générée pour cette recette plutôt que les ports habituels.
 
@@ -88,7 +100,7 @@ Chaque auteur reçoit un brief sous `docs/work/briefs/`, n’édite que les fich
 
 - Lire `AGENTS.md` et le brief assigné. Écrire un rapport, lancer les vérifications de son périmètre, faire un auto-contrôle du diff et commiter le bloc terminé.
 - Ne jamais lire, imprimer, copier ni commiter de secrets. Ne pas lire le contenu de `supabase/.temp/` dans le worktree source.
-- Ne pas contacter Supabase distant, Google OAuth réel, Resend ou une autre messagerie ; ne pas appliquer de migration distante, fusionner ou déployer. Les scénarios de données utilisent uniquement le Supabase neuf local.
+- Pendant la revue et les tests locaux, ne pas contacter Supabase distant, Google OAuth réel, Resend ou une autre messagerie. Les changements distants et le déploiement appartiennent à la phase de mise en service déjà autorisée par le propriétaire, après réussite des tests isolés, revues indépendantes, vérification de l’historique des migrations et configuration du domaine.
 - Ne pas supprimer de test pour obtenir un succès. Jusqu’à trois cycles auteur/relecteur sont prévus par bloc ; un résultat non exécuté reste marqué « non vérifié ».
 - Toutes les références UI et données de démo passent par le fournisseur et le dictionnaire de langue partagés ; conserver le SSR anglais et restaurer la langue sauvegardée après hydratation.
 
@@ -105,3 +117,4 @@ Chaque auteur reçoit un brief sous `docs/work/briefs/`, n’édite que les fich
 - Vérifications locales prévues : `bun run build`, `bunx tsc --noEmit`, `bun run lint`, `bun run test`, `supabase db reset` isolé, `supabase test db` isolé et les deux scripts de concurrence.
 - Le parcours Google réel dépend du fournisseur OAuth et de ses URL autorisées ; le code et les URL peuvent être contrôlés localement, mais aucune connexion externe ne sera déclarée réussie sans l’avoir observée.
 - La production commerciale reste conditionnée par l’identité administratrice à provisionner, les coordonnées légales réelles, la configuration de l’expéditeur/recipient e-mail et les validations Jersey/GST. Ce travail prépare et vérifie un candidat ; les validations externes seront listées explicitement au rapport.
+- Avant toute migration distante : rejouer les migrations sur le stack isolé, comparer le registre et le schéma cible, confirmer la branche/commit, puis effectuer uniquement le rollout prévu avec les secrets déjà enregistrés chez les fournisseurs. L’autorisation générale de mise en production a été donnée par le propriétaire ; ces prérequis techniques restent à satisfaire.

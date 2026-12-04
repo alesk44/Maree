@@ -1,14 +1,22 @@
-# Décisions propriétaire à obtenir — Marée Jersey
+# Informations à fournir avant le lancement réel — Marée Jersey
 
-Les choix par défaut ci-dessous permettent d’avancer sans inventer de données. Ils ne sont pas des résultats de test.
+Les décisions ci-dessous n’empêchent pas l’audit statique, les corrections locales ni les tests isolés. Elles ne doivent pas être devinées.
 
-| Sujet | État observé | Choix provisoire | Information propriétaire requise avant lancement réel |
-| --- | --- | --- | --- |
-| Paiements et facturation | Le projet n’encaisse aucun paiement en ligne. L’abonnement mensuel par défaut vaut 19,99 £ ; les factures produits sont préparées par `mailto:` et envoyées par les entreprises elles-mêmes. | Conserver ce fonctionnement hors plateforme et laisser les paiements en ligne désactivés, comme convenu. | Répondre à Revolut Pro plus tard avant toute collecte de paiement automatisée ; ce n’est pas nécessaire à la maquette sans paiement. |
-| Rôle du compte | Une inscription neuve reçoit le rôle restaurant ; le pêcheur demande le rôle professionnel, qui doit être accordé après vérification par un admin de confiance. | Garder l’approbation côté admin et expliquer clairement le parcours pêcheur à l’inscription. | Confirmer la liste des personnes autorisées à vérifier les justificatifs et attribuer les rôles. |
-| Premier administrateur | L’espace admin vérifie le rôle côté base ; aucun administrateur actif n’a été confirmé pour la recette. | Ne pas créer de rôle admin par inscription publique ni par défaut. | Indiquer l’identité du compte qui recevra le rôle administrateur initial par le processus sécurisé retenu. |
-| Données de démonstration | Un bandeau annonce que profils/lots sont fictifs dans le mode preview. Une ancienne réserve `src/lib/store.ts` existe également dans le code. | Garder uniquement des données synthétiques explicitement signalées dans la preview isolée ; commencer avec un catalogue vide pour les vrais comptes. | Confirmer si le catalogue de démonstration doit rester visible aux pêcheurs pendant la présentation. |
-| Assistant propriétaire | `/assistant/` est une page statique « prototype public » sans authentification, sans IA et qui renvoie une réponse locale explicitement simulée. | Ne pas exposer cette page dans le livrable présenté comme opérationnel tant que son service n’existe pas. | Confirmer si tu veux la retirer de la sortie publique ou la conserver comme prototype séparé et étiqueté. |
-| Mentions et conformité | Les mentions légales se déclarent en brouillon ; aucune coordonnée commerciale réelle ni validation GST/règles de Jersey n’est fournie dans le dépôt. | Ne pas inventer ces éléments ; bloquer le lancement commercial tant qu’ils ne sont pas fournis et relus. | Fournir identité/coordonnées légales, politique de confidentialité/conservation, statut GST et consignes métier vérifiées à Jersey. |
-| Notifications e-mail | Les Edge Functions attendent des paramètres et secrets serveur (fournisseur, adresse expéditeur, destinataire admin, origine). Aucune valeur de secret n’a été consultée. | Tester l’interface et la persistance localement avec Mailpit ou l’envoi neutralisé ; ne rien envoyer à l’extérieur. | Configurer ensuite les valeurs directement dans le gestionnaire de secrets Supabase, sans les coller dans le chat ni dans Git. |
-| Google OAuth | Le bouton et l’appel OAuth sont implémentés. Le fournisseur Google a été déclaré configuré pour la preview dans les échanges précédents ; le flux utilisateur complet n’a pas été observé dans cet audit local. | Tester les routes et URL localement ; ne déclarer le login Google confirmé qu’après un retour de navigateur réel. | Confirmer les domaines preview/production et autoriser les URL de retour correspondantes dans Supabase/Google avant le lancement. |
+| Sujet | Connu | À fournir/vérifier avant service réel |
+| --- | --- | --- |
+| Domaine | Achat prévu mardi 8 décembre 2026 | Nom exact; ensuite configurer DNS, URL de production, OAuth Google/Supabase et URL de retour. |
+| Compte administrateur | `mareejersey@gmail.com` est le compte demandé | Vérifier que la personne peut se connecter au domaine final, créer/valider son compte Auth et lui donner le rôle admin par procédure contrôlée. Ne jamais l’initialiser depuis une inscription publique. |
+| Paiement abonnement Marée | Lien Revolut Pro fourni : `http://revolut.me/alexanmbso`; tarif discuté : 19,99 £ par mois | Vérifier la cible HTTPS et les conditions du lien; déterminer si le propriétaire accepte une demande de paiement manuelle sans preuve automatique. Ne pas déclarer un paiement reçu sur la seule base d’un clic. |
+| Factures pêcheur–restaurant | Les entreprises s’envoient leurs factures aux adresses déclarées dans leurs comptes | Confirmer le texte de l’e-mail et le modèle de facture attendu; l’application ouvre un brouillon et n’attache ni n’envoie elle-même le document. |
+| Approbation pêcheur | Le rôle professionnel est accordé par un admin de confiance | Définir qui contrôle les justificatifs et selon quels critères. |
+| Notifications d’e-mail | Les fonctions serveur ont besoin d’un fournisseur et de paramètres d’expédition | Choisir expéditeur, adresse de retour et destinataire des alertes; saisir les secrets uniquement dans le gestionnaire officiel, jamais dans le dépôt ou la conversation. |
+| Informations légales | Des mentions en brouillon existent | Fournir identité commerciale, coordonnées, politique de confidentialité/conservation et statut GST/obligations Jersey validés par le propriétaire. |
+| Office d’agents Gmail/factures | Demandé pour après la finition et la mise en service de l’application | Cadrer les accès autorisés et la validation humaine requise avant envoi d’e-mails ou rapprochement/enregistrement comptable. |
+
+## Décisions déjà prises
+
+- Le produit livré est le service réel : aucune preview, démo de comptes, fausse annonce ou QR de démonstration dans l’interface.
+- Les fixtures synthétiques sont acceptées seulement dans les tests isolés.
+- Les paiements entre restaurants et pêcheurs restent hors plateforme et passent par leurs factures échangées par e-mail.
+- L’abonnement Marée est annoncé à 19,99 £ par mois; Revolut Pro est la voie manuelle provisoire, sans automatisation présumée.
+- Aucun secret, message Gmail ou projet Supabase distant ne doit être consulté pendant la revue locale.
