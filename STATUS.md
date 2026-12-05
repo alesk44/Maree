@@ -1,31 +1,29 @@
-# Suivi d’achèvement — Marée Jersey
+# Statut de préparation — Marée Jersey
 
-Référence locale : branche de travail `codex/maree-completion-20261201`, HEAD `675e2ca`. L’addendum du 4 décembre dans `PLAN.md` remplace les décisions preview du 1er décembre.
+Mise à jour : 5 décembre 2026. Branche codex/maree-completion-20261201. Les modifications locales n’ont pas encore été commitées.
 
 | Tâche | Responsable | Statut | Preuve / limite |
 | --- | --- | --- | --- |
-| Audit dépôt, Git, Docker/WSL, Bun, Supabase CLI, migrations | Orchestrateur | Validé | Docker 29.10.1 répond; Bun 1.4.5; Supabase CLI 3.4.0; seule la distro système `docker-desktop` est configurée en WSL 2; 54 migrations et 14 contrats SQL + 2 scripts shell |
-| Plan de travail et questions propriétaires | Orchestrateur | Validé | `PLAN.md`, `STATUS.md`, `QUESTIONS.md` commités dans `dfb985d` avant toute modification applicative |
-| Worktree isolé | Orchestrateur | Validé | Branche `codex/maree-completion-20261201` basée sur le commit local `b4a6352` |
-| Installation des dépendances | Orchestrateur | Validé | `bun install --frozen-lockfile` avec Bun 1.4.5 ; 524 paquets installés ; pas de modification attendue du lockfile |
-| Revue parcours métier | Agent métier | En cours | P1 relevés: activation de l’abonnement sans preuve de paiement et aucune intégration Revolut; rapport final/tests attendus |
-| Revue sécurité Supabase | Agent sécurité | À corriger | P1 confirmé statiquement: INSERT de justificatif peut définir soi-même `review_status='approved'`; hypothèse Gateway JWT sur décision e-mail à vérifier localement; autres bloqueurs dans le rapport agent |
-| Revue interface et livraison | Agent UI/QA | Rapport reçu | `npm run build` exit 0; `npm test` échoue sans vars de test, puis 33/33 passent avec deux placeholders locaux; routes HTTP 200; pas de test interactif; assistant prototype toujours dans build |
-| Stack Supabase locale isolée | Orchestrateur | À diagnostiquer | Conteneurs `maree-local-supabase-20261201` présents sur 55421–55427; services principaux démarrés; Vector redémarre; provenance non établie; aucun conteneur/volume modifié dans cette session |
-| Retrait preview et données fictives du produit | Orchestrateur après audit | À faire | Décision propriétaire du 4 décembre ; fixtures réservées aux tests |
-| Lien Revolut Pro pour l’abonnement | Orchestrateur après revue métier | À vérifier | URL fournie par le propriétaire ; cible, montant fixe/récurrent et confirmation de paiement non vérifiés |
-| Compte administrateur initial | Propriétaire + orchestrateur | À faire | Identité connue (`mareejersey@gmail.com`), compte Supabase Auth et rôle admin non confirmés |
-| Reconstruction migrations et tests SQL/concurrence | Orchestrateur | À faire | Pas encore exécutés par cette session |
-| Parcours authentification, commandes, factures et notifications | Orchestrateur | À faire | Aucun parcours interactif local validé, aucun e-mail envoyé |
-| Retrait du prototype assistant et des anciennes fixtures inutilisées | Orchestrateur après revues | À faire | Commit de l’agent surface non intégré ; candidat actuel à vérifier |
-| QR et traçabilité | Orchestrateur | À faire | Inspection de code seulement ; aucun QR/scénario exécuté |
-| Revue indépendante par domaine | Trois agents spécialisés | En cours | Revues métier et UI reçues en partie; sécurité a confirmé un P1; retests requis après corrections |
-| Recette finale utilisateur | Testeur final distinct | À faire | Non exécutée |
-| Domaine, OAuth, mentions légales et expéditeur e-mail | Propriétaire | À fournir avant mise en service | Domaine prévu mardi 8 décembre ; nom exact, informations légales et expéditeur manquants |
-| Office Gmail/factures assisté par agents | Après lancement | Planifié | Demandé pour après lancement ; aucune lecture Gmail ni automatisation créée |
+| Audit local Git, Docker, WSL, Bun, CLI et migrations | Orchestrateur | Validé | Docker 29.10.1, Bun 1.4.5, Supabase CLI 3.4.0; dépôt sur branche isolée |
+| Préserver l’isolement | Orchestrateur | Validé | Stack maree-local-supabase-20261201, ports 55420–55427 et volumes propres identifiés; aucun conteneur/volume supprimé ou réinitialisé; .temp non lu |
+| Adapter la configuration CLI v3 | Orchestrateur | Validé | [local_smtp]; migration list a nommé la cible locale 127.0.0.1:55422 |
+| Appliquer les migrations locales | Orchestrateur | Validé | migration up a appliqué 4 fichiers, sans reset et sans cible distante |
+| Contrats RLS, admin, paiement et notifications | Orchestrateur + relecteur sécurité | Validé | 14 fichiers pgTAP, 433 assertions passées; contrat paiement 32/32 |
+| UI catalogue, factures, paiement et contenus publics | Orchestrateur + relecteurs métier/UI | Validé local | Guide/scanner, état vide du catalogue, traductions, correction de preuve et alertes revus; pas de recette navigateur interactive |
+| Lint / TypeScript / Vitest / build | Orchestrateur + relecteur lint | Validé | lint 0; tsc 0; 7 fichiers Vitest/34 tests; build Cloudflare réussi avec avertissements non bloquants |
+| Retirer la surface de démonstration publique | Orchestrateur + relecteur frontend | Validé statiquement | Badge/bannière/données preview retirés; assistant hors de public/; logo conservé |
+| Tests de concurrence | Orchestrateur | Non exécuté | Scripts écrivent des fixtures qui persistent et attendent une URL DB par variable; pas de harness éphémère approuvé, aucune écriture lancée par ces scripts |
+| Docker services accessoires | Orchestrateur | À diagnostiquer, non bloquant pour tests SQL | Postgres/Auth/Storage/Realtime/Studio sains; Vector redémarre; Edge Runtime arrêté |
+| Compte admin réel mareejersey@gmail.com | Propriétaire + orchestrateur | À vérifier | Le contrat local confirme la logique après Auth confirmé; aucun compte Supabase distant consulté |
+| Domaine, Google OAuth de production et URL de retour | Propriétaire + orchestrateur | À fournir/vérifier | Domaine exact prévu mardi 8 décembre; configuration réelle non vérifiée |
+| SMTP/Resend et notifications réelles | Propriétaire + orchestrateur | À configurer/tester | Aucun e-mail externe envoyé |
+| Mentions légales, politique de confidentialité, GST Jersey | Propriétaire | Bloquant lancement commercial | Informations vérifiées nécessaires, aucun détail inventé |
+| Lien Revolut | Propriétaire + orchestrateur | À vérifier | Intégré en paiement manuel; cible/montant non testés, aucun paiement tenté |
+| Migration distante et déploiement | Orchestrateur | Non effectués | Historique du projet production inconnu; aucun merge, migration distante ou déploiement |
+| Office agents Gmail/factures | Après lancement | Planifié | À cadrer avec validation humaine avant envoi ou rapprochement |
 
-## Historique des preuves
+## Vérifications et corrections
 
-- 2026-12-01 : inventaire read-only ; aucune compilation, suite de tests, reconstruction SQL, migration distante, fusion ou déploiement effectué.
-- 2026-12-01 : inventaire Docker a montré des environnements existants, dont `maree-jersey` avec ses ports par défaut ; aucune base/volume n’a été supprimé, réinitialisé ou modifié.
-- 2026-12-04 : trois agents spécialisés ont commencé des revues read-only indépendantes. Docker Desktop répond; le stack local dédié existe déjà, avec Vector en redémarrage. Aucun accès à `.temp` effectué.
+- Un premier pgTAP ciblé a relevé deux attentes de message incorrectes; le test a été réaligné sur le RPC existant puis rejoué à 32/32.
+- Une première suite complète a relevé le test d’insertion de document qui demandait un id sans privilège de colonne; le test utilise maintenant l’ID généré par la base, comme l’interface réelle. La suite complète a ensuite réussi à 14/14 fichiers et 433/433 assertions.
+- Le rapport des relectures indépendantes est dans docs/work/reports/review-2026-12-05.md.

@@ -28,7 +28,7 @@ function AuthPage() {
   const { t } = useLanguage();
   const tRef = useRef(t);
   useEffect(() => { tRef.current = t; }, [t]);
-  // Build redirects from the current app origin so preview and production both work.
+  // Build redirects from the current app origin for the configured site domain.
   // Supabase Auth must allowlist each deployed origin in its URL configuration.
   const getAuthRedirectUrl = () => `${window.location.origin}/connexion`;
   const [email, setEmail] = useState("");

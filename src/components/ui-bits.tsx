@@ -3,11 +3,6 @@ import type { ReactNode } from "react";
 import type { Status, OrderStatus } from "@/lib/store";
 import { ORDER_STEPS } from "@/lib/store";
 
-export function DemoBadge({ className = "" }: { className?: string }) {
-  const { t, gbp, dt } = useLanguage();
-  return <span className={`inline-flex items-center rounded-full bg-sand px-2.5 py-0.5 text-xs font-semibold text-sand-foreground ${className}`}>{t("Données de démonstration")}</span>;
-}
-
 export function StatusPill({ s }: { s: Status }) {
   const { t, gbp, dt } = useLanguage();
   const cls = s === "disponible" ? "bg-success/15 text-success" : s === "réservé" ? "bg-warning/20 text-sand-foreground" : "bg-destructive/15 text-destructive";

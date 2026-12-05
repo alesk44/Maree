@@ -1,6 +1,5 @@
-name: Deploy private preview to Cloudflare Workers
+name: Deploy Marée Jersey to production
 
-# Preview deployment is deliberately manual. CI never publishes a Worker.
 on:
   workflow_dispatch:
 
@@ -8,31 +7,49 @@ permissions:
   contents: read
 
 concurrency:
-  group: maree-private-preview
-  cancel-in-progress: true
+  group: maree-production
+  cancel-in-progress: false
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    environment: preview
+    environment: production
     steps:
-      - name: Check preview deployment configuration
+      - name: Check production configuration
         env:
+          MAREE_RELEASE_READY: ${{ vars.MAREE_RELEASE_READY }}
+          MAREE_DOMAIN_READY: ${{ vars.MAREE_DOMAIN_READY }}
+          MAREE_AUTH_READY: ${{ vars.MAREE_AUTH_READY }}
+          MAREE_EMAIL_READY: ${{ vars.MAREE_EMAIL_READY }}
+          MAREE_LEGAL_READY: ${{ vars.MAREE_LEGAL_READY }}
+          MAREE_ADMIN_READY: ${{ vars.MAREE_ADMIN_READY }}
+          MAREE_MIGRATIONS_READY: ${{ vars.MAREE_MIGRATIONS_READY }}
+          MAREE_PAYMENT_LINK_READY: ${{ vars.MAREE_PAYMENT_LINK_READY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PROJECT_REF: ${{ vars.VITE_SUPABASE_PROJECT_REF }}
           SUPABASE_PRODUCTION_PROJECT_REF: ${{ vars.SUPABASE_PRODUCTION_PROJECT_REF }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
         run: |
-          test -n "$CLOUDFLARE_API_TOKEN" || (echo "Missing GitHub Environment secret: CLOUDFLARE_API_TOKEN" && exit 1)
-          test -n "$CLOUDFLARE_ACCOUNT_ID" || (echo "Missing GitHub Environment variable: CLOUDFLARE_ACCOUNT_ID" && exit 1)
-          test -n "$VITE_SUPABASE_URL" || (echo "Missing GitHub Environment variable: VITE_SUPABASE_URL" && exit 1)
-          test -n "$VITE_SUPABASE_PROJECT_REF" || (echo "Missing GitHub Environment variable: VITE_SUPABASE_PROJECT_REF" && exit 1)
-          test -n "$SUPABASE_PRODUCTION_PROJECT_REF" || (echo "Missing GitHub Environment variable: SUPABASE_PRODUCTION_PROJECT_REF" && exit 1)
-          test "$VITE_SUPABASE_PROJECT_REF" != "$SUPABASE_PRODUCTION_PROJECT_REF" || (echo "Preview must use a project different from production" && exit 1)
+          test "$MAREE_RELEASE_READY" = "true" || (echo "Production release configuration is not marked ready" && exit 1)
+          test "$MAREE_DOMAIN_READY" = "true" || (echo "Production domain and callback URLs are not confirmed" && exit 1)
+          test "$MAREE_AUTH_READY" = "true" || (echo "Production authentication is not verified" && exit 1)
+          test "$MAREE_EMAIL_READY" = "true" || (echo "Production email delivery is not verified" && exit 1)
+          test "$MAREE_LEGAL_READY" = "true" || (echo "Production legal and privacy information is not validated" && exit 1)
+          test "$MAREE_ADMIN_READY" = "true" || (echo "Production admin access is not verified" && exit 1)
+          test "$MAREE_MIGRATIONS_READY" = "true" || (echo "Production migration history is not reconciled" && exit 1)
+          test "$MAREE_PAYMENT_LINK_READY" = "true" || (echo "Production payment link has not been validated" && exit 1)
+          test -n "$CLOUDFLARE_API_TOKEN" || (echo "Missing production secret: CLOUDFLARE_API_TOKEN" && exit 1)
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || (echo "Missing production variable: CLOUDFLARE_ACCOUNT_ID" && exit 1)
+          test -n "$VITE_SUPABASE_URL" || (echo "Missing production variable: VITE_SUPABASE_URL" && exit 1)
+          test -n "$VITE_SUPABASE_PROJECT_REF" || (echo "Missing production variable: VITE_SUPABASE_PROJECT_REF" && exit 1)
+          test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || (echo "Missing production variable: VITE_SUPABASE_PUBLISHABLE_KEY" && exit 1)
+          test "$VITE_SUPABASE_PROJECT_REF" = "$SUPABASE_PRODUCTION_PROJECT_REF" || (echo "The app must use the configured production Supabase project" && exit 1)
           case "$VITE_SUPABASE_URL" in
             "https://${VITE_SUPABASE_PROJECT_REF}.supabase.co") ;;
-            *) echo "Preview URL must match VITE_SUPABASE_PROJECT_REF"; exit 1 ;;
+            *) echo "Production Supabase URL does not match the configured project"; exit 1 ;;
           esac
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -40,17 +57,20 @@ jobs:
         uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
-      - name: Install dependencies (frozen lockfile)
+      - name: Install dependencies
         run: bun install --frozen-lockfile
-      - name: Build application
+      - name: Run unit tests
+        run: bun run test
+        env:
+          VITE_SUPABASE_URL: http://127.0.0.1:55421
+          VITE_SUPABASE_PUBLISHABLE_KEY: local-test-placeholder
+      - name: Build production app
         run: bun run build
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          # Publishable client key for this isolated preview; no service_role key is used.
-          VITE_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_VvfAbb3-s3HlY0E62uYj8A_8dt_Xp3F"
-          VITE_MAREE_PREVIEW_MODE: "true"
-      - name: Deploy isolated preview Worker
-        run: bunx wrangler deploy --name maree-jersey-preview
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      - name: Deploy production Worker
+        run: bunx wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}

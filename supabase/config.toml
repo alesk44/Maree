@@ -1,16 +1,20 @@
-project_id = "maree-jersey"
+project_id = "maree-local-supabase-20261201"
 
 [api]
 enabled = true
+port = 55421
 schemas = ["public", "graphql_public"]
 extra_search_path = ["public", "extensions"]
 max_rows = 1000
 
 [db]
 major_version = 17
+port = 55422
+shadow_port = 55420
 
 [studio]
 enabled = true
+port = 55423
 
 [auth]
 enabled = true
@@ -20,3 +24,16 @@ jwt_expiry = 3600
 
 [storage]
 enabled = true
+
+[local_smtp]
+enabled = true
+port = 55424
+smtp_port = 55425
+pop3_port = 55426
+
+[analytics]
+enabled = true
+port = 55427
+
+[functions.review-verification-email-action]
+verify_jwt = false

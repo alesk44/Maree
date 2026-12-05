@@ -1,5 +1,5 @@
 import { useLanguage } from "@/lib/i18n";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "@/components/ui-bits";
 
 export const Route = createFileRoute("/guide")({
@@ -7,43 +7,58 @@ export const Route = createFileRoute("/guide")({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "Guide & avant le lancement — Marée Jersey" },
-      { name: "description", content: "Mise en route du prototype et étapes avant un lancement réel à Jersey." },
-      { property: "og:title", content: "Guide — Marée Jersey" },
-      { property: "og:description", content: "Mise en route et étapes avant le lancement." },
+      { title: "Guide utilisateur — Marée Jersey" },
+      { name: "description", content: "Créer un compte et utiliser le marché Marée Jersey." },
+      { property: "og:title", content: "Guide utilisateur — Marée Jersey" },
+      { property: "og:description", content: "Inscription, commandes, factures e-mail et traçabilité." },
     ],
   }),
-  component: function GuidePage() {
-    const { t: translateLabel } = useLanguage();
-    const t = translateLabel;
-    return (
-    <div className="mx-auto max-w-3xl px-4 py-10">
-      <PageHeader title={t("Guide de mise en route")} sub={t("Ce prototype fonctionne sans compte, sans clé API et sans service payant.")} />
-      <ol className="card list-decimal space-y-3 p-6 pl-10">
-        <li>{t("Ouvrez")} <strong>{t("Pêche du jour")}</strong>{t(": filtrez, recherchez, triez par fraîcheur.")}</li>
-        <li>{t("Dans")} <strong>{t("Espace pêcheur")}</strong>{t(", choisissez un profil de démo et publiez une prise ; modifiez quantité, prix ou statut.")}</li>
-        <li>{t("Dans")} <strong>{t("Espace restaurant")}</strong>{t(", envoyez une demande de réservation.")}</li>
-        <li>{t("Revenez dans l'espace pêcheur pour faire avancer le statut : envoyée → confirmée → prête → livrée.")}</li>
-        <li>{t("Les données sont stockées uniquement dans ce navigateur. L'admin permet de les réinitialiser.")}</li>
-      </ol>
-      <h2 className="mt-12 text-2xl font-semibold">{t("Avant le lancement")}</h2>
-      <p className="mt-1 text-muted-foreground">{t("Rien n'est en production : voici ce qu'il faut pour rendre les données réelles.")}</p>
-      <ul className="mt-4 grid gap-3">
-        {([
-          ["Comptes authentifiés", "Connexion séparée pêcheurs / restaurants / admin, rôles et permissions."],
-          ["Base de données", "Remplacer le stockage local par une base partagée (un backend gratuit suffit pour démarrer)."],
-          ["Validation des pêcheurs", "Vérifier licence de pêche, immatriculation du bateau et identité avant publication."],
-          ["Coordonnées réelles", "Remplacer tous les contacts fictifs, avec accord RGPD / Data Protection (Jersey) Law 2018."],
-          ["Règles de réservation", "Délais, quantités minimales, annulation, prix ferme ou indicatif, paiement éventuel."],
-          ["Livraison", "Zones, créneaux, transport isotherme, responsabilité à la remise."],
-          ["Hygiène & traçabilité", "Enregistrement des lots, températures, étiquetage espèce/zone/méthode, conservation des documents."],
-          ["Conformité locale", "Se rapprocher du Government of Jersey (Marine Resources, Environmental Health) pour enregistrement et règles de vente directe."],
-          ["Notifications", "Mettre en place des e-mails ou SMS réels — actuellement aucun message n'est envoyé."],
-        ] as const).map(([t, d]) => (
-          <li key={t} className="card flex gap-3 p-4"><span className="mt-0.5 text-accent" aria-hidden>☐</span><div><strong>{translateLabel(t)}</strong><p className="text-sm text-muted-foreground">{translateLabel(d)}</p></div></li>
-        ))}
-      </ul>
-    </div>
-  );
-  },
+  component: GuidePage,
 });
+
+function GuidePage() {
+  const { t } = useLanguage();
+
+  return (
+    <main className="mx-auto grid max-w-3xl gap-8 px-4 py-10">
+      <PageHeader
+        title={t("Guide utilisateur")}
+        sub={t("Utilisez votre vrai compte pour publier des prises, réserver et échanger les factures.")}
+      />
+
+      <section className="card grid gap-4 p-6">
+        <h2 className="text-xl font-semibold">{t("Créer un compte")}</h2>
+        <ol className="list-decimal space-y-3 pl-5">
+          <li>
+            <Link className="underline" to="/connexion">{t("Inscrivez-vous ou connectez-vous")}</Link>{" "}
+            {t("avec votre e-mail professionnel ou Google.")}
+          </li>
+          <li>{t("Complétez le profil de votre entreprise et vérifiez l’adresse e-mail qui recevra les brouillons de facture.")}</li>
+          <li>
+            {t("Les pêcheurs envoient une demande de vérification et attendent l’approbation de l’administration avant de publier des lots.")}{" "}
+            <Link className="underline" to="/verification">{t("Envoyer une demande de vérification")}</Link>.
+          </li>
+        </ol>
+      </section>
+
+      <section className="card grid gap-4 p-6">
+        <h2 className="text-xl font-semibold">{t("Commandes et traçabilité")}</h2>
+        <ol className="list-decimal space-y-3 pl-5">
+          <li><Link className="underline" to="/catalogue">{t("Consultez le catalogue")}</Link>{" "}{t("pour voir les lots réellement publiés par les pêcheurs.")}</li>
+          <li>{t("Un restaurant réserve un lot disponible. Le pêcheur gère ensuite la commande depuis son espace professionnel.")}</li>
+          <li>{t("Un pêcheur approuvé crée un QR de traçabilité pour son lot. Après lecture, ouvrez le lien Marée affiché par le scanner pour consulter les informations du lot associé au jeton.")}</li>
+        </ol>
+      </section>
+
+      <section className="card grid gap-3 p-6">
+        <h2 className="text-xl font-semibold">{t("Factures et paiements")}</h2>
+        <p>{t("Après la livraison, le pêcheur et le restaurant échangent directement leur facture produits par e-mail. L’application ouvre un brouillon; vérifiez le destinataire, joignez votre facture et envoyez-la vous-même.")}</p>
+        <p>{t("L’abonnement Marée coûte 19,99 £ par mois civil complet. Les frais de service applicables apparaissent sur le relevé mensuel et se règlent séparément des factures produits.")}</p>
+        <p>{t("Les paiements Marée via Revolut sont manuels. Après le paiement, déclarez-le dans le relevé; l’équipe vérifie la référence avant de marquer le règlement confirmé.")}</p>
+        <p className="text-sm text-muted-foreground">{t("Marée ne reçoit ni n’enregistre les paiements dus entre pêcheurs et restaurants.")}</p>
+      </section>
+
+      <Link className="btn btn-accent w-fit" to="/connexion">{t("Accéder à mon compte")}</Link>
+    </main>
+  );
+}

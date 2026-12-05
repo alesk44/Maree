@@ -218,7 +218,7 @@ function Restaurant() {
   };
 
   return <div className="mx-auto max-w-6xl px-4 py-10">
-    <PageHeader title={t("Espace restaurant")} sub={t("Réservez directement la pêche du jour. Aucun paiement dans cette version.")} />
+    <PageHeader title={t("Espace restaurant")} sub={t("Réservez les lots disponibles; les factures produits sont échangées directement par e-mail.")} />
     <Link to="/tracabilite" className="btn btn-accent mb-4 inline-flex">{t("Scanner QR")}</Link>
     <section className="mb-6 grid gap-2 sm:grid-cols-3" aria-label={t("Navigation espace restaurant")}>
       <button type="button" className={"btn "+(accountTab==="activity"?"btn-accent":"")} onClick={()=>setAccountTab("activity")}>{t("Activité & commandes")}</button>
@@ -237,7 +237,7 @@ function Restaurant() {
       </div>
       <section className="rounded-xl border border-border p-4" aria-labelledby="restaurant-subscription-heading">
         <h3 id="restaurant-subscription-heading" className="font-semibold">{t("Abonnement Marée")}</h3>
-        <p className="mt-1 text-sm text-muted-foreground">{t("L’abonnement coûte {amount} par mois civil complet, sans prorata. Il est facturé dans le même relevé mensuel que les frais des commandes Marée. Les factures des produits restent échangées directement entre restaurant et pêcheur par e-mail. Aucun paiement en ligne n’est actif.",{amount:gbp(monthlySubscriptionFee)})}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{t("L’abonnement coûte {amount} par mois civil complet, sans prorata. Il est facturé dans le même relevé mensuel que les frais des commandes Marée. Les factures des produits restent échangées directement entre restaurant et pêcheur par e-mail. Les relevés Marée se paient par Revolut et sont vérifiés manuellement.",{amount:gbp(monthlySubscriptionFee)})}</p>
         {activeSubscription ? <div className="mt-3 grid gap-2 text-sm">
           <p>{t("Abonnement actif depuis le {date}",{date:dt(activeSubscription.started_at)})} — {gbp(Number(activeSubscription.monthly_fee))}/mois</p>
           {activeSubscription.ends_at ? <p className="text-muted-foreground">{t("Résiliation prévue le {date}",{date:dt(activeSubscription.ends_at)})}</p> : <button type="button" className="btn w-fit" disabled={subscriptionBusy} onClick={()=>void cancelSubscription()}>{subscriptionBusy?t("Traitement…"):t("Résilier à la fin du mois")}</button>}
@@ -256,16 +256,28 @@ function Restaurant() {
             <p className="text-sm text-muted-foreground">{t("Échéance")} : {i.due_date} · {i.status==="paid"?t("Paiement vérifié par Marée"):i.status==="declared_paid"?t("Paiement déclaré — vérification Marée en attente"):i.status==="void"?t("Annulé"):t("À régler à Marée")}</p>
             {i.items?.length ? <ul className="mt-2 grid gap-1 border-t border-border pt-2 text-xs">{i.items.map(item=><li key={item.order_id} className="flex flex-wrap justify-between gap-2"><span>Commande {item.order_id.slice(0,8).toUpperCase()} · {item.fulfilment==="delivery"?t("Livraison"):t("Retrait")} · {gbp(Number(item.product_subtotal))} {t("produits")}</span><strong>{t("Commission")} : {gbp(Number(item.commission_amount))} · {t("Livraison")} : {gbp(Number(item.delivery_amount))} · {t(item.delivery_fee_payer_snapshot==='buyer'?'Payée par le restaurant':'Déduite du pêcheur')}</strong></li>)}</ul> : null}
             {i.payment_method&&<p className="text-xs text-muted-foreground">{t("Mode")} : {i.payment_method} {i.payment_reference?("· "+t("Référence")+" : "+i.payment_reference):""}</p>}
-            {i.status==="open"&&<button type="button" className="btn btn-accent mt-3" onClick={async()=>{
-              const method=window.prompt(t("Mode de paiement effectué (ex. virement bancaire)"));
+            {(i.status==="open"||i.status==="declared_paid")&&<div className="mt-3 grid gap-3">
+              {i.status==="open"&&<div className="grid gap-2 rounded-lg border border-border bg-muted/40 p-3">
+                <p className="text-sm">{t("Indiquez le montant exact du relevé dans Revolut. Revenez ensuite ici pour déclarer le règlement; Marée le vérifiera avant confirmation.")}</p>
+                <a className="btn btn-accent w-fit" href="https://revolut.me/alexanmbso" target="_blank" rel="noopener noreferrer">
+                  {t("Payer le relevé {amount} avec Revolut", {amount: gbp(Number(i.commission_total)+Number(i.delivery_total)+Number(i.subscription_total??0))})}
+                </a>
+              </div>}
+              {i.status==="declared_paid"&&<p className="text-sm text-muted-foreground">{t("La vérification Marée est en attente. Vous pouvez corriger le mode ou la référence du paiement tant que le relevé n’est pas validé.")}</p>}
+              <button type="button" className="btn w-fit" onClick={async()=>{
+              const method=window.prompt(t("Mode de paiement effectué (ex. Revolut ou virement bancaire)"),i.payment_method??"");
               if(method===null)return;
-              const reference=window.prompt(t("Référence du paiement (facultatif)"));
+              if(!method.trim()) { toast.error(t("Indiquez le mode de paiement.")); return; }
+              const reference=window.prompt(t("Référence de transaction (obligatoire — ex. identifiant du reçu Revolut)"),i.payment_reference??"");
+              if(reference===null)return;
+              if(!reference.trim()) { toast.error(t("Indiquez la référence de transaction pour permettre la vérification.")); return; }
               try {
-                await declareMareeCommissionInvoicePaid(i.id,method,reference);
-                toast.success(t("Paiement déclaré. Il sera vérifié par l’administration Marée."));
+                await declareMareeCommissionInvoicePaid(i.id,method.trim(),reference.trim());
+                toast.success(t(i.status==="open"?"Paiement déclaré. Il sera vérifié par l’administration Marée.":"Informations de paiement mises à jour. Elles restent à vérifier par l’administration Marée."));
                 await loadOrders();
               } catch(e) { toast.error(e instanceof Error?e.message:t("Impossible de déclarer le paiement.")); }
-            }}>{t("Déclarer le paiement effectué")}</button>}
+              }}>{t(i.status==="open"?"Déclarer le paiement effectué":"Corriger les informations de paiement")}</button>
+            </div>}
           </li>)}</ul>}
       </div>
       <div className="grid gap-2">

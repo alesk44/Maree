@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(213);
+select plan(219);
 
 -- Isolated auth users; the auth trigger creates their initial restaurant profiles.
 insert into auth.users (id, email) values
@@ -11,8 +11,36 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000000004', 'maree-restaurant-b@test.local'),
   ('00000000-0000-4000-8000-000000000005', 'maree-admin@test.local'),
   ('00000000-0000-4000-8000-000000000006', 'maree-fisher-upgrade@test.local'),
-  ('00000000-0000-4000-8000-000000000007', 'maree-admin-restaurant@test.local')
+  ('00000000-0000-4000-8000-000000000007', 'maree-admin-restaurant@test.local'),
+  ('00000000-0000-4000-8000-000000000008', 'mareejersey@gmail.com')
 on conflict (id) do nothing;
+
+select is(
+  (select count(*) from private.admin_users where user_id = '00000000-0000-4000-8000-000000000008'::uuid),
+  0::bigint,
+  'the owner email is not an admin before verification'
+);
+update auth.users
+set email_confirmed_at = now()
+where id = '00000000-0000-4000-8000-000000000008'::uuid;
+select is(
+  (select count(*) from private.admin_users where user_id = '00000000-0000-4000-8000-000000000008'::uuid),
+  1::bigint,
+  'the verified owner email receives the admin grant'
+);
+select is(
+  (select role::text from public.profiles where id = '00000000-0000-4000-8000-000000000008'::uuid),
+  'restaurant'::text,
+  'admin access does not overwrite the owner business role'
+);
+update auth.users
+set email = 'former-owner@test.local'
+where id = '00000000-0000-4000-8000-000000000008'::uuid;
+select is(
+  (select count(*) from private.admin_users where user_id = '00000000-0000-4000-8000-000000000008'::uuid),
+  1::bigint,
+  'the admin grant remains bound to the same verified Auth user id after an email change'
+);
 
 update public.profiles set role = 'fisher', display_name = 'Fisher A'
 where id = '00000000-0000-4000-8000-000000000001';
@@ -147,9 +175,8 @@ select is((select display_name from public.get_my_business_profile()), 'Restaura
 select is((select count(*) from public.verification_documents), 1::bigint, 'restaurant sees only its own verification document');
 select lives_ok(
   $$insert into public.verification_documents (
-    id,request_id,user_id,document_type,file_path,original_filename,mime_type,size_bytes
+    request_id,user_id,document_type,file_path,original_filename,mime_type,size_bytes
   ) values (
-    '40000000-0000-4000-8000-000000000003',
     '30000000-0000-4000-8000-000000000001',
     '00000000-0000-4000-8000-000000000003',
     'other','00000000-0000-4000-8000-000000000003/fixture-c.pdf',
@@ -157,6 +184,33 @@ select lives_ok(
   )$$,
   'owner can attach document metadata to their own verification request'
 );
+select ok(
+  not has_column_privilege('authenticated', 'public.verification_documents', 'review_status', 'INSERT')
+  and not has_column_privilege('authenticated', 'public.verification_documents', 'reviewed_at', 'INSERT')
+  and not has_column_privilege('authenticated', 'public.verification_documents', 'reviewed_by', 'INSERT'),
+  'owners cannot insert admin review fields'
+);
+reset role;
+grant insert on public.verification_documents to authenticated;
+set local role authenticated;
+select throws_ok(
+  $$insert into public.verification_documents (
+    id,request_id,user_id,document_type,file_path,original_filename,mime_type,size_bytes,
+    review_status,reviewer_note,reviewed_at,reviewed_by
+  ) values (
+    '40000000-0000-4000-8000-000000000004',
+    '30000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000003',
+    'other','00000000-0000-4000-8000-000000000003/forged.pdf',
+    'forged.pdf','application/pdf',100,
+    'approved','self-approved',now(),'00000000-0000-4000-8000-000000000003'
+  )$$,
+  '42501', null,
+  'row security rejects a forged review decision on insert'
+);
+reset role;
+revoke insert on public.verification_documents from authenticated;
+set local role authenticated;
 select is((select count(*) from public.verification_documents), 2::bigint, 'owner can read their newly attached verification document');
 select lives_ok(
   $$update public.verification_documents set review_status='approved' where id='40000000-0000-4000-8000-000000000001'$$,
@@ -311,7 +365,7 @@ select is((select role::text from public.profiles where id = '00000000-0000-4000
 select is((select count(*) from public.verification_requests), 5::bigint, 'separate admin can read all verification requests');
 select is((select count(*) from public.catches), 2::bigint, 'separate admin grant can read all catch lots');
 select is((select count(*) from public.orders), 2::bigint, 'separate admin grant can read all orders');
-select is((select count(*) from public.profiles), 7::bigint, 'separate admin grant can read all profiles');
+select is((select count(*) from public.profiles), 8::bigint, 'separate admin grant can read all profiles including the owner account');
 select is((select count(*) from public.verification_documents), 3::bigint, 'separate admin grant can read all verification documents');
 select lives_ok(
   $$select public.review_verification_request('30000000-0000-4000-8000-000000000004'::uuid, 'approved'::public.verification_status, 'Approved by separate admin')$$,

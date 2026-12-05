@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(32);
 
 insert into auth.users (id,email) values
   ('00000000-0000-4000-8000-000000000051','maree-payment-owner@test.local'),
@@ -39,6 +39,14 @@ select ok(
   and not has_function_privilege('anon','public.verify_maree_commission_invoice_paid(uuid)','EXECUTE'),
   'payment RPCs are available to authenticated users but not anonymous users'
 );
+select ok(
+  (select prosecdef and proconfig @> array['search_path=""'] from pg_proc
+    where oid='private.notify_maree_payment_evidence_correction()'::regprocedure)
+  and not has_function_privilege('anon','private.notify_maree_payment_evidence_correction()','EXECUTE')
+  and not has_function_privilege('authenticated','private.notify_maree_payment_evidence_correction()','EXECUTE')
+  and exists (select 1 from pg_trigger where tgname='maree_invoice_payment_evidence_correction' and not tgisinternal),
+  'payment correction trigger is private, hardened, and installed'
+);
 
 set local role authenticated;
 set local "request.jwt.claim.sub"='00000000-0000-4000-8000-000000000052';
@@ -51,6 +59,36 @@ reset role;
 
 set local role authenticated;
 set local "request.jwt.claim.sub"='00000000-0000-4000-8000-000000000051';
+select throws_ok(
+  $$select public.declare_maree_commission_invoice_paid('40000000-0000-4000-8000-000000000051',null,'MAREE-TEST-001')$$,
+  'P0001','Payment method is required',
+  'restaurant must record the method used to pay Marée'
+);
+select throws_ok(
+  $$select public.declare_maree_commission_invoice_paid('40000000-0000-4000-8000-000000000051','revolut','   ')$$,
+  'P0001','Payment reference is required',
+  'restaurant must record a payment reference for manual reconciliation'
+);
+select throws_ok(
+  $$select public.declare_maree_commission_invoice_paid('40000000-0000-4000-8000-000000000051',E'\t\n','MAREE-TEST-001')$$,
+  'P0001','Payment method is required',
+  'whitespace-only payment methods are rejected'
+);
+select throws_ok(
+  $$select public.declare_maree_commission_invoice_paid('40000000-0000-4000-8000-000000000051','revolut',E'\t\n')$$,
+  'P0001','Payment reference is required',
+  'whitespace-only payment references are rejected'
+);
+select throws_ok(
+  $$select public.declare_maree_commission_invoice_paid('40000000-0000-4000-8000-000000000051',repeat('x',81),'MAREE-TEST-001')$$,
+  'P0001','Payment method must be 80 characters or fewer',
+  'overlong payment methods are rejected instead of being truncated'
+);
+select throws_ok(
+  $$select public.declare_maree_commission_invoice_paid('40000000-0000-4000-8000-000000000051','revolut',repeat('x',161))$$,
+  'P0001','Payment reference must be 160 characters or fewer',
+  'overlong payment references are rejected instead of being truncated'
+);
 select lives_ok(
   $$select public.declare_maree_commission_invoice_paid('40000000-0000-4000-8000-000000000051','bank_transfer','MAREE-TEST-001')$$,
   'invoice-owning restaurant can declare payment'
@@ -60,9 +98,66 @@ reset role;
 select is((select status from public.maree_monthly_commission_invoices
   where id='40000000-0000-4000-8000-000000000051'),
   'declared_paid','restaurant declaration does not itself mark invoice as received');
+select is((select payment_method from public.maree_monthly_commission_invoices
+  where id='40000000-0000-4000-8000-000000000051'),
+  'bank_transfer','payment method is retained for reconciliation');
 select is((select payment_reference from public.maree_monthly_commission_invoices
   where id='40000000-0000-4000-8000-000000000051'),
   'MAREE-TEST-001','payment reference is retained for reconciliation');
+select is((select count(*) from public.notifications
+  where user_id='00000000-0000-4000-8000-000000000053'
+    and event_type='maree_invoice_payment_declared'
+    and metadata->>'invoice_id'='40000000-0000-4000-8000-000000000051'),
+  1::bigint,'admin receives a notification when restaurant first declares payment');
+create temporary table maree_payment_declaration_snapshot as
+  select declared_at,declared_by from public.maree_monthly_commission_invoices
+  where id='40000000-0000-4000-8000-000000000051';
+set local role authenticated;
+set local "request.jwt.claim.sub"='00000000-0000-4000-8000-000000000051';
+select lives_ok(
+  $$select public.declare_maree_commission_invoice_paid('40000000-0000-4000-8000-000000000051',repeat('m',80),repeat('r',160))$$,
+  'restaurant can correct payment evidence while admin verification is pending and exact limits are accepted'
+);
+reset role;
+select is((select status from public.maree_monthly_commission_invoices
+  where id='40000000-0000-4000-8000-000000000051'),
+  'declared_paid','correcting evidence keeps the invoice pending admin verification');
+select is((select char_length(payment_method) from public.maree_monthly_commission_invoices
+  where id='40000000-0000-4000-8000-000000000051'),
+  80,'payment method at the 80-character limit is accepted without truncation');
+select is((select char_length(payment_reference) from public.maree_monthly_commission_invoices
+  where id='40000000-0000-4000-8000-000000000051'),
+  160,'payment reference at the 160-character limit is accepted without truncation');
+select is((select count(*) from public.notifications
+  where user_id='00000000-0000-4000-8000-000000000053'
+    and event_type='maree_invoice_payment_evidence_updated'
+    and metadata->>'invoice_id'='40000000-0000-4000-8000-000000000051'),
+  1::bigint,'admin receives a fresh notification when declared payment evidence changes');
+set local role authenticated;
+set local "request.jwt.claim.sub"='00000000-0000-4000-8000-000000000051';
+select lives_ok(
+  $$select public.declare_maree_commission_invoice_paid('40000000-0000-4000-8000-000000000051','revolut','MAREE-TEST-002')$$,
+  'restaurant can correct payment evidence while admin verification is pending'
+);
+reset role;
+select is((select status from public.maree_monthly_commission_invoices
+  where id='40000000-0000-4000-8000-000000000051'),
+  'declared_paid','correcting evidence keeps the invoice pending admin verification');
+select is((select payment_method from public.maree_monthly_commission_invoices
+  where id='40000000-0000-4000-8000-000000000051'),
+  'revolut','corrected payment method is retained');
+select is((select payment_reference from public.maree_monthly_commission_invoices
+  where id='40000000-0000-4000-8000-000000000051'),
+  'MAREE-TEST-002','corrected payment reference is retained');
+select is((select count(*) from public.notifications
+  where user_id='00000000-0000-4000-8000-000000000053'
+    and event_type='maree_invoice_payment_evidence_updated'
+    and metadata->>'invoice_id'='40000000-0000-4000-8000-000000000051'),
+  2::bigint,'admin is notified for every distinct correction to declared payment evidence');
+select is((select declared_at from public.maree_monthly_commission_invoices
+  where id='40000000-0000-4000-8000-000000000051'),
+  (select declared_at from maree_payment_declaration_snapshot),
+  'correcting payment evidence preserves the original declaration timestamp');
 
 set local role authenticated;
 set local "request.jwt.claim.sub"='00000000-0000-4000-8000-000000000051';
@@ -86,6 +181,14 @@ select is((select status from public.maree_monthly_commission_invoices
 select is((select verified_by from public.maree_monthly_commission_invoices
   where id='40000000-0000-4000-8000-000000000051'),
   '00000000-0000-4000-8000-000000000053'::uuid,'admin identity is recorded as verifier');
+set local role authenticated;
+set local "request.jwt.claim.sub"='00000000-0000-4000-8000-000000000051';
+select throws_ok(
+  $$select public.declare_maree_commission_invoice_paid('40000000-0000-4000-8000-000000000051','revolut','TOO-LATE')$$,
+  'P0001','Open commission invoice not found',
+  'restaurant cannot change payment evidence after an admin has verified the invoice'
+);
+reset role;
 
 select * from finish();
 rollback;
