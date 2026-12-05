@@ -1,6 +1,6 @@
 # Statut de préparation — Marée Jersey
 
-Mise à jour : 5 décembre 2026. Branche codex/maree-completion-20261201. Les modifications locales n’ont pas encore été commitées.
+Mise à jour : 5 décembre 2026. Branche codex/maree-completion-20261201. Candidat local commité : 28e3cf4. `supabase/.temp/` reste non lu et non commité.
 
 | Tâche | Responsable | Statut | Preuve / limite |
 | --- | --- | --- | --- |

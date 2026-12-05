@@ -9,7 +9,7 @@ Marée Jersey relie des pêcheurs et des restaurants de Jersey. Les factures des
 ## Dépôt et limites de sécurité
 
 - Worktree : C:\Users\User\Documents\ChatGPT\maree\maree-completion-20261201.
-- Branche : codex/maree-completion-20261201. Dernier commit actuellement présent : 36cbcb0; les changements de cette étape restent à commiter après vérification.
+- Branche : codex/maree-completion-20261201. Candidat local commité : 28e3cf4 (`Complete Marée Jersey local release candidate`).
 - Le dépôt distant, Supabase production, Google OAuth réel, messagerie et paiements n’ont pas été contactés.
 - Aucun secret n’a été consulté ou affiché. supabase/.temp/ est resté non lu et non ajouté à Git.
 - Aucun reset, suppression de conteneur/volume, merge ou déploiement n’a été effectué.
