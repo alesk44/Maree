@@ -143,7 +143,10 @@ select ok((select relrowsecurity from pg_class where oid = 'public.verification_
 select ok((select relrowsecurity from pg_class where oid = 'private.verification_email_action_tokens'::regclass), 'email action tokens have RLS enabled');
 select ok(not has_table_privilege('authenticated', 'private.verification_email_action_tokens', 'SELECT'), 'authenticated users cannot read email action tokens');
 select ok(not has_function_privilege('anon', 'public.create_verification_email_action_tokens(uuid,text,text,timestamptz)', 'EXECUTE'), 'anonymous users cannot create email decision tokens');
-select ok(not has_function_privilege('authenticated', 'public.review_verification_request_by_email_token(text,text)', 'EXECUTE'), 'authenticated users cannot execute email decision RPC');
+select ok(has_function_privilege('authenticated', 'public.review_verification_request_by_email_token(text,text)', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.review_verification_request_by_email_token(text,text)', 'EXECUTE')
+  and not has_function_privilege('service_role', 'public.review_verification_request_by_email_token(text,text)', 'EXECUTE'),
+  'authenticated callers can execute the AAL2-guarded email decision RPC; anon and service role cannot');
 
 select ok(not has_column_privilege('anon', 'public.profiles', 'phone', 'SELECT'), 'anonymous users cannot read profile phone numbers');
 select ok(not has_column_privilege('authenticated', 'public.profiles', 'phone', 'SELECT'), 'authenticated users cannot directly read private profile phone numbers');
@@ -342,6 +345,7 @@ where id='10000000-0000-4000-8000-000000000001';
 -- Admin approval must update the request and grant the requested role atomically.
 set local role authenticated;
 set local "request.jwt.claim.sub" = '00000000-0000-4000-8000-000000000005';
+set local "request.jwt.claims" = '{"sub":"00000000-0000-4000-8000-000000000005","role":"authenticated","aal":"aal2"}';
 select lives_ok(
   $$select public.review_verification_request('30000000-0000-4000-8000-000000000003'::uuid, 'approved'::public.verification_status, 'Approved by test admin')$$,
   'admin can approve a pending verification request'
@@ -360,6 +364,7 @@ reset role;
 -- A restaurant-role account with a separate admin grant can access admin functions.
 set local role authenticated;
 set local "request.jwt.claim.sub" = '00000000-0000-4000-8000-000000000007';
+set local "request.jwt.claims" = '{"sub":"00000000-0000-4000-8000-000000000007","role":"authenticated","aal":"aal2"}';
 select is(public.is_current_user_admin(), true, 'separate admin grant is recognized without changing restaurant role');
 select is((select role::text from public.profiles where id = '00000000-0000-4000-8000-000000000007'), 'restaurant', 'separate admin grant preserves the restaurant business role');
 select is((select count(*) from public.verification_requests), 5::bigint, 'separate admin can read all verification requests');
@@ -660,6 +665,7 @@ reset role;
 
 set local role authenticated;
 set local "request.jwt.claim.sub" = '00000000-0000-4000-8000-000000000005';
+set local "request.jwt.claims" = '{"sub":"00000000-0000-4000-8000-000000000005","role":"authenticated","aal":"aal2"}';
 select lives_ok(
   $$select public.verify_maree_commission_invoice_paid('40000000-0000-4000-8000-000000000001'::uuid)$$,
   'admin can verify a restaurant payment declaration'
@@ -965,6 +971,7 @@ reset role;
 
 set local role authenticated;
 set local "request.jwt.claim.sub" = '00000000-0000-4000-8000-000000000005';
+set local "request.jwt.claims" = '{"sub":"00000000-0000-4000-8000-000000000005","role":"authenticated","aal":"aal2"}';
 select is((select count(*) from public.notifications where event_type='verification_request_received'),5::bigint,'trusted admin receives each verification request notification');
 reset role;
 
@@ -975,6 +982,7 @@ select ok(to_regprocedure('private.create_maree_invoice_notifications()') is not
 
 set local role authenticated;
 set local "request.jwt.claim.sub" = '00000000-0000-4000-8000-000000000005';
+set local "request.jwt.claims" = '{"sub":"00000000-0000-4000-8000-000000000005","role":"authenticated","aal":"aal2"}';
 select lives_ok(
   $review$select public.review_verification_request('30000000-0000-4000-8000-000000000002'::uuid, 'rejected'::public.verification_status, 'Missing supporting evidence')$review$,
   'admin rejection produces a final verification decision'
@@ -1008,6 +1016,7 @@ reset role;
 
 set local role authenticated;
 set local "request.jwt.claim.sub" = '00000000-0000-4000-8000-000000000005';
+set local "request.jwt.claims" = '{"sub":"00000000-0000-4000-8000-000000000005","role":"authenticated","aal":"aal2"}';
 select ok(exists(select 1 from public.notifications where event_type='maree_invoice_payment_declared'), 'admin receives a private alert when a restaurant declares payment');
 reset role;
 

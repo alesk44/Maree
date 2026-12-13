@@ -1,62 +1,48 @@
 # Plan d’achèvement et de mise en service — Marée Jersey
 
-Mise à jour : 5 décembre 2026. Ce document décrit le candidat local sur la branche de travail, pas un service déjà déployé.
+Mise à jour : 13 décembre 2026. Ce plan décrit le candidat local sur la branche `codex/maree-completion-20261201`. Il ne signifie pas que l’application est en production.
+
+## État réel vérifié
+
+- Dépôt : worktree `C:\Users\User\Documents\ChatGPT\maree\maree-completion-20261201`, branche `codex/maree-completion-20261201`, HEAD antérieur aux changements MFA/AAL2 : `52b9805`. Les changements de ce candidat sont encore locaux et non commités.
+- Supabase officiel `maree-jersey` (`eu-west-2`) : `ACTIVE_HEALTHY`. Consultation limitée au statut, à l’historique des migrations et aux métadonnées de schéma. Aucune donnée d’utilisateur, clé ou secret n’a été consulté.
+- L’historique distant s’arrête à `20261103220545`. Le dépôt contient 14 migrations locales absentes de cet historique. Le schéma distant expose 14 tables publiques avec RLS activé et 0 ligne signalée pour chacune. Le diff relevé comprend deux tables et trois colonnes locales absentes à distance; la vue `public_fisher_directory` existe des deux côtés. Cet écart interdit de considérer une migration distante comme prête sans comparaison et plan de séquencement.
+- Docker Desktop répond en version 29.10.1. Le stack Supabase local dédié `maree-local-supabase-20261201` utilise les ports 55420–55427. PostgreSQL, Auth, Storage, Realtime, Studio, Mailpit et Analytics sont sains; Vector redémarre. Les autres stacks et volumes trouvés sont restés intacts.
+- Bun 1.4.5 et Supabase CLI 3.4.0 ont été lancés via `npm exec`; ils ne sont pas installés globalement dans cette session. La CLI cible locale a explicitement indiqué `127.0.0.1:55422`.
+- La migration `20261213160000_enforce_admin_aal2_authorization.sql` est appliquée au stack local dédié. Aucun reset n’a été exécuté. La suite SQL locale passe : 15 fichiers, 498 assertions.
+- Vérifications frontend après les dernières corrections : lint, TypeScript, 9 suites Vitest / 41 tests et build Cloudflare Workers réussis. Le build affiche des avertissements Vite/Wrangler non bloquants.
+- Les revues spécialisées SQL/AAL2 et frontend ont terminé. Aucun contournement AAL2 n’a été relevé dans les chemins contrôlés. La revue a conduit à capturer les erreurs réseau, vider les anciennes données financières en cas d’échec de chargement et protéger les parcours administratifs avec TOTP/AAL2.
+- L’Edge Function a été modifiée localement pour exiger un JWT utilisateur, une identité admin allowlistée et AAL2, sans `service_role`. Deno n’est pas installé : aucune vérification `deno check` ou recette réelle de la fonction n’a été exécutée.
+- Le projet officiel n’a reçu aucune migration, aucun changement de fonction, merge ou déploiement dans cette session. `supabase/.temp/` est resté non lu et ne doit pas être ajouté à Git.
 
 ## Produit confirmé
 
-Marée Jersey relie des pêcheurs et des restaurants de Jersey. Les factures des produits circulent directement par e-mail entre les deux entreprises; Marée facture l’abonnement restaurant de 19,99 £ par mois civil complet et les frais de commande applicables sur un relevé mensuel. Le règlement de Marée se fait temporairement par lien Revolut externe, puis est déclaré et vérifié manuellement. Aucun paiement n’est encaissé automatiquement.
+Marée Jersey met en relation pêcheurs et restaurants de Jersey. Les factures de produits sont envoyées directement par e-mail entre ces entreprises. Marée prévoit un abonnement restaurant de 19,99 £ par mois et des frais de commande facturés sur relevé. Le règlement de Marée est externe et vérifié manuellement; aucun encaissement automatique n’est implémenté ni testé.
 
-## Dépôt et limites de sécurité
+## Travail du candidat local
 
-- Worktree : C:\Users\User\Documents\ChatGPT\maree\maree-completion-20261201.
-- Branche : codex/maree-completion-20261201. Candidat local commité : 28e3cf4 (`Complete Marée Jersey local release candidate`).
-- Le dépôt distant, Supabase production, Google OAuth réel, messagerie et paiements n’ont pas été contactés.
-- Aucun secret n’a été consulté ou affiché. supabase/.temp/ est resté non lu et non ajouté à Git.
-- Aucun reset, suppression de conteneur/volume, merge ou déploiement n’a été effectué.
+1. Sécurisation de l’espace admin par allowlist d’identité et niveau AAL2, avec configuration TOTP; le contenu admin reste masqué tant que le contrôle n’est pas réussi.
+2. Protection de la revue d’inscription par e-mail : session admin AAL2, token à usage unique et action liée au lien, JWT utilisateur vers le RPC, suppression du token de l’URL après succès.
+3. RLS/RPC admin durcis pour demandes, documents, notifications, factures, commandes, profils et stockage; les autorisations de lecture côté pêcheur restent distinctes.
+4. Gestion des erreurs/réessais réseau et des rechargements Realtime pour les relevés admin.
+5. Contrats pgTAP mis à jour pour modéliser les admins allowlistés avec AAL2 et refuser l’ancien rôle de profil isolé.
 
-## Environnement local constaté
+## Tâches restantes et dépendances
 
-- Docker Desktop répond (29.10.1), Bun 1.4.5 et Supabase CLI 3.4.0; la CI migrations est maintenant alignée sur Supabase CLI 3.4.0.
-- Le stack Docker isolé maree-local-supabase-20261201 est identifié par ses labels, ses ports dédiés 55420–55427 et ses volumes propres.
-- PostgreSQL, Auth, Storage, Realtime, Studio, Mailpit, Analytics et les autres services principaux répondent; Vector redémarre et Edge Runtime est arrêté. Ces deux services n’ont pas empêché les migrations ni la suite pgTAP.
-- Supabase CLI v3 exige [local_smtp] à la place de [inbucket]. La configuration locale a été adaptée, sans changement de ports.
-
-## Travail intégré au candidat
-
-1. Retrait de l’avertissement preview, des badges et données de démonstration de l’interface; le logo reste dans le produit. Le prototype assistant reste dans docs/work/prototypes/, hors des ressources publiques.
-2. Guide utilisateur réel pour inscription, comptes pêcheur/restaurant, commandes, QR, e-mails de facture et paiement manuel.
-3. Relevés Revolut montrant le total abonnement + commission + livraison. La déclaration ne confirme jamais seule un paiement; l’administration confirme. Le restaurant peut corriger le mode ou la référence tant que l’admin n’a pas vérifié, avec notification admin et horodatage initial conservé.
-4. Sécurité des justificatifs : un propriétaire ne peut insérer que les champs nécessaires; le statut et les champs de revue restent contrôlés par l’administration.
-5. Accès admin attribué à l’identifiant Auth seulement quand mareejersey@gmail.com est confirmé. Le rôle professionnel du profil reste distinct.
-6. Page légale rendue honnête : elle ne présente pas comme vérifiés une entité, une adresse, des conditions ou une politique de confidentialité qui restent à fournir.
-7. Workflow Cloudflare manuel uniquement sur main, gated par les variables de domaine, Auth, e-mail, juridique, admin, migrations et lien de paiement. Le raccourci npm run deploy a été retiré.
-
-## Preuves locales et revues
-
-- bun run lint : réussi.
-- bun run test : 7 fichiers, 34 tests réussis, avec URL et clé publique fictives de test; aucun serveur Supabase distant n’est utilisé.
-- bun x tsc --noEmit : réussi.
-- bun run build : réussi pour Cloudflare Workers, avec avertissements non bloquants de plugin de chemins et de configuration Wrangler.
-- supabase migration list a identifié la cible comme locale, 127.0.0.1:55422. supabase migration up a appliqué les quatre migrations en attente sur cette seule cible.
-- supabase test db : 14 fichiers, 433 assertions pgTAP réussies.
-- Les scénarios de concurrence shell n’ont pas été exécutés : ils écrivent des données de fixtures persistantes et résolvent une URL DB porteuse d’un identifiant via le statut CLI. Ils nécessitent un environnement temporaire sûr avant exécution.
-- Quatre relectures indépendantes couvrent sécurité Supabase/RLS, parcours facture/paiement, frontend/livraison et lint/compilation. Leurs synthèses figurent dans docs/work/reports/review-2026-12-05.md.
-
-## Tâches restantes avant lancement réel
-
-| Priorité | Tâche | Dépend de | Sortie attendue |
+| Priorité | Tâche | Dépendance | Sortie vérifiable |
 | --- | --- | --- | --- |
-| P0 | Acheter/configurer le domaine et inscrire les URL d’origine/callback Google | Domaine exact | Connexion réelle observée sur le domaine officiel |
-| P0 | Vérifier l’historique et le schéma de la base Supabase cible avant toute migration distante | Accès propriétaire et sauvegarde confirmée | Rapport de comparaison et procédure approuvée |
-| P0 | Configurer SMTP/Resend et tester les e-mails de vérification/notification | Expéditeur, destinataire et secrets fournisseur configurés | E-mail reçu sur compte de test |
-| P0 | Vérifier que le compte Auth voulu est bien mareejersey@gmail.com, puis tester l’accès admin | Propriétaire et compte Auth confirmé | Connexion et espace admin observés |
-| P0 | Fournir l’identité juridique, adresse, conditions, confidentialité/conservation et statut GST validés à Jersey | Informations du propriétaire/conseil | Mentions complètes publiables |
-| P0 | Vérifier la cible Revolut et sa capacité à recevoir le montant variable du relevé | Propriétaire Revolut | Test hors production ou confirmation documentée |
-| P1 | Recette interactive des parcours inscription, login Google/e-mail, demandes pêcheur, administration, réservation, QR, facture e-mail et notification | Stack local stable | Scénarios navigateur consignés |
-| P1 | Rejouer les tests de concurrence sans écraser/supprimer de données persistantes | Harness isolé | Deux courses stock/facturation prouvées |
-| P1 | Configurer et approuver l’environnement GitHub production puis renseigner les variables de readiness après preuves | P0 terminé | Workflow vérifié sans contournement |
-| P2 | Préparer l’office Gmail/factures avec validation humaine | Après lancement, accès et périmètre autorisés | Brouillons/rapprochements revus par humain |
+| P0 | Réconcilier l’historique distant et les 14 migrations locales manquantes | Comparaison complète des fichiers et état de sauvegarde/restauration contrôlé | Procédure ordonnée et revue SQL avant tout changement distant |
+| P0 | Finaliser revue Git, commit, CI et PR du candidat | CI GitHub et absence de régression après mise à jour de `main` | Commit/PR et checks verts; aucun merge automatique présumé |
+| P0 | Acheter/configurer le domaine canonique et les origines/callbacks OAuth | Domaine choisi | Connexion sur le domaine final observée |
+| P0 | Configurer puis tester Google OAuth, SMTP et notifications | Domaine et secrets fournisseur saisis directement par le propriétaire dans les consoles | Scénarios e-mail/Google réels réussis sans partager de secrets dans le chat |
+| P0 | Confirmer le compte Auth `mareejersey@gmail.com` et son enrôlement TOTP | Connexion du propriétaire | Accès admin AAL2 réellement observé |
+| P0 | Fournir et valider mentions légales, confidentialité, conservation et statut GST Jersey | Informations du propriétaire/conseil | Pages et conditions exactes, sans valeurs inventées |
+| P0 | Vérifier le lien Revolut Pro et le processus de rapprochement manuel | Compte Revolut du propriétaire | Procédure documentée; aucun paiement d’essai sans accord explicite |
+| P1 | Recetter l’application dans un navigateur contre le stack local | Services locaux stables | Parcours inscr./connexion, rôles, demandes, commandes, QR, factures et notifications consignés |
+| P1 | Exécuter les tests de concurrence avec une base éphémère isolée | Harness sans données persistantes | Courses stock/facturation démontrées |
+| P1 | Déployer d’abord la version approuvée sur le domaine retenu | P0 achevés, CI verte, migration ordonnée approuvée | URL publique testée avec compte de démonstration |
+| P2 | Préparer l’office Gmail/factures avec validation humaine | Processus opérationnel et périmètre autorisé | Brouillons et rapprochements supervisés avant tout envoi |
 
-## Décision de lancement
+## Limites de lancement
 
-Le candidat passe les vérifications de compilation, unitaires et SQL locales. Il n’est pas prêt à ouvrir le service au public : le domaine, l’auth réelle, le courrier, les informations juridiques et la vérification du lien Revolut restent des blocages. Les variables de readiness du workflow sont des attestations manuelles, non une validation automatique de ces prérequis; les règles de protection effectives de l’environnement GitHub restent à vérifier.
+Le candidat passe les tests de compilation, unitaires et SQL locaux. L’application n’est pas encore validée de bout en bout sur le vrai domaine : Google OAuth, SMTP, compte admin, notifications et lien Revolut n’ont pas été testés en conditions réelles. Les migrations locales et l’historique du projet officiel diffèrent; rien ne doit être migré à distance avant réconciliation et vérification de sauvegarde. Aucun déploiement n’a été fait.

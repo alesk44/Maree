@@ -36,4 +36,4 @@ enabled = true
 port = 55427
 
 [functions.review-verification-email-action]
-verify_jwt = false
+verify_jwt = true

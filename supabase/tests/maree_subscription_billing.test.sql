@@ -90,6 +90,7 @@ select throws_ok($$select public.update_maree_commercial_settings(6.5,20,'buyer'
 reset role;
 set local role authenticated;
 set local "request.jwt.claim.sub"='00000000-0000-4000-8000-000000000075';
+set local "request.jwt.claims"='{"sub":"00000000-0000-4000-8000-000000000075","role":"authenticated","aal":"aal2"}';
 select lives_ok($$select public.update_maree_commercial_settings(6.5,20,'buyer',24.99)$$,'admin can change the monthly fee for future subscriptions');
 reset role;
 select is((select monthly_subscription_fee from public.maree_commercial_settings where id=true),24.99::numeric,'admin subscription price update is stored');

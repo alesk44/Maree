@@ -53,6 +53,35 @@ Deno.serve(async (req: Request) => {
   if (req.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
     return json(req, { error: "Content-Type must be application/json" }, 415);
   }
+
+  const authorization = req.headers.get("Authorization");
+  const apiKey = req.headers.get("apikey");
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  if (!authorization?.startsWith("Bearer ") || !apiKey) {
+    return json(req, { error: "An authenticated administrator session is required" }, 401);
+  }
+  if (!supabaseUrl) return json(req, { error: "Service configuration is unavailable" }, 500);
+
+  const accessToken = authorization.slice("Bearer ".length).trim();
+  if (!accessToken) return json(req, { error: "An authenticated administrator session is required" }, 401);
+  const caller = createClient(supabaseUrl, apiKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+    global: { headers: { Authorization: `Bearer ${accessToken}` } },
+  });
+
+  const { data: userData, error: userError } = await caller.auth.getUser(accessToken);
+  if (userError || !userData.user) {
+    return json(req, { error: "An authenticated administrator session is required" }, 401);
+  }
+  const { data: adminAccess, error: adminError } = await caller.rpc("is_current_user_admin");
+  if (adminError || adminAccess !== true) {
+    return json(req, { error: "Administrator access is required" }, 403);
+  }
+  const { data: assurance, error: assuranceError } = await caller.auth.mfa.getAuthenticatorAssuranceLevel(accessToken);
+  if (assuranceError || assurance.currentLevel !== "aal2") {
+    return json(req, { error: "A verified second factor is required" }, 403);
+  }
+
   let body: unknown;
   try {
     const raw = await req.text();
@@ -73,10 +102,7 @@ Deno.serve(async (req: Request) => {
   }
   const payload = body as { token: string; action: "approved" | "rejected" };
 
-  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-  const admin = createClient(supabaseUrl, serviceKey);
-  const { data, error } = await admin.rpc("review_verification_request_by_email_token", {
+  const { data, error } = await caller.rpc("review_verification_request_by_email_token", {
     p_token_hash: await hashToken(payload.token),
     p_expected_action: payload.action,
   });

@@ -1,29 +1,35 @@
 # Statut de préparation — Marée Jersey
 
-Mise à jour : 5 décembre 2026. Branche codex/maree-completion-20261201. Candidat local commité : 28e3cf4. `supabase/.temp/` reste non lu et non commité.
+Mise à jour : 13 décembre 2026. Branche `codex/maree-completion-20261201`; HEAD avant le candidat MFA/AAL2 : `52b9805`. Les changements listés ci-dessous sont locaux et non commités. `supabase/.temp/` reste non lu et hors Git.
+
+## État des blocs
 
 | Tâche | Responsable | Statut | Preuve / limite |
 | --- | --- | --- | --- |
-| Audit local Git, Docker, WSL, Bun, CLI et migrations | Orchestrateur | Validé | Docker 29.10.1, Bun 1.4.5, Supabase CLI 3.4.0; dépôt sur branche isolée |
-| Préserver l’isolement | Orchestrateur | Validé | Stack maree-local-supabase-20261201, ports 55420–55427 et volumes propres identifiés; aucun conteneur/volume supprimé ou réinitialisé; .temp non lu |
-| Adapter la configuration CLI v3 | Orchestrateur | Validé | [local_smtp]; migration list a nommé la cible locale 127.0.0.1:55422 |
-| Appliquer les migrations locales | Orchestrateur | Validé | migration up a appliqué 4 fichiers, sans reset et sans cible distante |
-| Contrats RLS, admin, paiement et notifications | Orchestrateur + relecteur sécurité | Validé | 14 fichiers pgTAP, 433 assertions passées; contrat paiement 32/32 |
-| UI catalogue, factures, paiement et contenus publics | Orchestrateur + relecteurs métier/UI | Validé local | Guide/scanner, état vide du catalogue, traductions, correction de preuve et alertes revus; pas de recette navigateur interactive |
-| Lint / TypeScript / Vitest / build | Orchestrateur + relecteur lint | Validé | lint 0; tsc 0; 7 fichiers Vitest/34 tests; build Cloudflare réussi avec avertissements non bloquants |
-| Retirer la surface de démonstration publique | Orchestrateur + relecteur frontend | Validé statiquement | Badge/bannière/données preview retirés; assistant hors de public/; logo conservé |
-| Tests de concurrence | Orchestrateur | Non exécuté | Scripts écrivent des fixtures qui persistent et attendent une URL DB par variable; pas de harness éphémère approuvé, aucune écriture lancée par ces scripts |
-| Docker services accessoires | Orchestrateur | À diagnostiquer, non bloquant pour tests SQL | Postgres/Auth/Storage/Realtime/Studio sains; Vector redémarre; Edge Runtime arrêté |
-| Compte admin réel mareejersey@gmail.com | Propriétaire + orchestrateur | À vérifier | Le contrat local confirme la logique après Auth confirmé; aucun compte Supabase distant consulté |
-| Domaine, Google OAuth de production et URL de retour | Propriétaire + orchestrateur | À fournir/vérifier | Domaine exact prévu mardi 8 décembre; configuration réelle non vérifiée |
-| SMTP/Resend et notifications réelles | Propriétaire + orchestrateur | À configurer/tester | Aucun e-mail externe envoyé |
-| Mentions légales, politique de confidentialité, GST Jersey | Propriétaire | Bloquant lancement commercial | Informations vérifiées nécessaires, aucun détail inventé |
-| Lien Revolut | Propriétaire + orchestrateur | À vérifier | Intégré en paiement manuel; cible/montant non testés, aucun paiement tenté |
-| Migration distante et déploiement | Orchestrateur | Non effectués | Historique du projet production inconnu; aucun merge, migration distante ou déploiement |
-| Office agents Gmail/factures | Après lancement | Planifié | À cadrer avec validation humaine avant envoi ou rapprochement |
+| Audit du dépôt, Docker et stack local | Orchestrateur | Validé | Docker 29.10.1; stack isolé `maree-local-supabase-20261201`; services principaux sains, Vector redémarre; autres stacks/volumes préservés |
+| Migration locale AAL2 | Auteur SQL + orchestrateur | Validé localement | `20261213160000` appliquée à `127.0.0.1:55422`, sans reset |
+| Contrats SQL/RLS | Auteur SQL + relecteur indépendant | Validé localement | 15 fichiers / 498 assertions pgTAP PASS; aucun contournement AAL2 relevé dans les chemins examinés |
+| MFA/TOTP de l’espace admin | Auteur frontend + relecteur indépendant | Validé localement | Contenu masqué jusqu’à AAL2; scénarios de refus, réussite et retry testés |
+| Confirmation de compte par e-mail | Auteur frontend/Edge + relecteur | Validé par tests locaux, exécution Edge non vérifiée | Token hex 64 caractères, action explicite, JWT utilisateur, AAL2; tests UI; Deno absent, aucun test réel de fonction |
+| Traitement des erreurs et Realtime admin | Auteur frontend + relecteur | Validé par revue et tests de projet | Échecs réseau capturés; données financières périmées vidées en cas d’échec; changements de session invalidant les chargements précédents |
+| Lint / TypeScript / Vitest / build | Orchestrateur + relecteurs | Validé localement | Lint PASS; tsc PASS; Vitest 9 fichiers / 41 tests PASS; build Workers PASS avec avertissements non bloquants |
+| Projet Supabase officiel | Orchestrateur | Lecture seule, sain | `ACTIVE_HEALTHY`; aucune clé, aucun secret et aucune donnée utilisateur consultés |
+| Réconciliation du schéma distant | Orchestrateur | Bloquant migration distante | Historique jusqu’à `20261103220545`; 14 migrations locales manquantes; deux tables et trois colonnes locales absentes côté distant |
+| Recette Google OAuth, SMTP, compte admin et Revolut | Propriétaire + orchestrateur | Non vérifiée | Aucune authentification réelle, réception d’e-mail, connexion admin ou transaction testée |
+| Domaine et informations juridiques | Propriétaire | À fournir | Domaine, entité/adresse, politique de confidentialité, conditions et statut GST non confirmés |
+| Commit / PR / merge | Orchestrateur | À faire | Changements MFA/AAL2 et documentation non commités; CI GitHub à vérifier sur le commit final |
+| Migration distante / déploiement public | Orchestrateur | Non effectué | Aucun changement distant ni déploiement dans cette session |
+| Office Gmail et factures | Après mise en service | Planifié | Processus à cadrer; toute émission/validation reste supervisée par une personne |
 
-## Vérifications et corrections
+## Vérifications effectuées
 
-- Un premier pgTAP ciblé a relevé deux attentes de message incorrectes; le test a été réaligné sur le RPC existant puis rejoué à 32/32.
-- Une première suite complète a relevé le test d’insertion de document qui demandait un id sans privilège de colonne; le test utilise maintenant l’ID généré par la base, comme l’interface réelle. La suite complète a ensuite réussi à 14/14 fichiers et 433/433 assertions.
-- Le rapport des relectures indépendantes est dans docs/work/reports/review-2026-12-05.md.
+- `npm run lint` : réussite.
+- `node node_modules/typescript/bin/tsc --noEmit` : réussite.
+- `npm test` : 9 fichiers, 41 tests Vitest réussis.
+- `npm run build` : bundle client, SSR et module Cloudflare Workers générés; avertissements Vite/Wrangler non bloquants.
+- `npm exec --yes --package=supabase@3.4.0 -- supabase test db` : 15 fichiers, 498 assertions pgTAP réussies sur le stack local `127.0.0.1:55422`.
+- Les agents spécialisés auteur/relecteur SQL et frontend ont fini leur revue. Deno et une recette navigateur authentifiée ne sont pas disponibles/vérifiés.
+
+## Décision actuelle
+
+Le candidat est validé en local pour compilation, tests UI et tests SQL, mais pas prêt pour ouverture publique. Les migrations distantes sont désynchronisées et les intégrations externes ne sont pas testées. Aucun secret n’a été consulté; aucun reset, merge, migration distante ou déploiement n’a été fait.

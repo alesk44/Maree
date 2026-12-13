@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
+import { AdminMfaGate } from "@/components/admin-mfa-gate";
 import { useLanguage } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 
@@ -11,7 +12,7 @@ export const Route = createFileRoute("/admin")({
       { name: "description", content: "Gestion sécurisée des demandes de vérification Marée Jersey." },
     ],
   }),
-  component: Admin,
+  component: ProtectedAdmin,
 });
 
 type AdminOrder = { id: string; catch_id: string; quantity_kg: number; status: string; created_at: string; product_subtotal:number|string|null; maree_fee:number|string|null; delivery_fee:number|string|null; delivery_fee_payer_snapshot:'buyer'|'fisher'; tip_amount:number|string; fisher_payment_status:"unpaid"|"paid"|"waived" };
@@ -32,14 +33,21 @@ type VerificationRequest = {
   created_at: string;
 };
 
+function ProtectedAdmin() {
+  return <AdminMfaGate><Admin /></AdminMfaGate>;
+}
+
 function Admin() {
   const { t, language } = useLanguage();
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [authUserId, setAuthUserId] = useState<string | null>(null);
+  const authUserIdRef = useRef<string | null>(null);
   const [requests, setRequests] = useState<VerificationRequest[]>([]);
   const [documents, setDocuments] = useState<VerificationDocument[]>([]);
   const [allOrders, setAllOrders] = useState<AdminOrder[]>([]);
   const [commissionInvoices, setCommissionInvoices] = useState<AdminCommissionInvoice[]>([]);
+  const [invoiceRealtimeError, setInvoiceRealtimeError] = useState(false);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -50,6 +58,8 @@ function Admin() {
   const [monthlySubscriptionFee,setMonthlySubscriptionFee]=useState('19.99');
   const [commercialError,setCommercialError]=useState<string|null>(null);
   const [savingCommercial,setSavingCommercial]=useState(false);
+  const loadRequestsGeneration = useRef(0);
+  const commissionInvoiceLoadGeneration = useRef(0);
 
   const documentTypeLabel = (type: string) => {
     const labels: Record<string, string> = {
@@ -85,34 +95,77 @@ function Admin() {
   };
 
   const reviewDocument = async (documentId: string, reviewStatus: "pending" | "approved" | "rejected" | "not_applicable") => {
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) { toast.error(t("Session administrateur requise.")); return; }
-    const { error: updateError } = await supabase.from("verification_documents").update({ review_status: reviewStatus, reviewed_at: new Date().toISOString(), reviewed_by: user.id }).eq("id", documentId);
-    if (updateError) { toast.error(t("Une erreur technique est survenue. Réessayez.")); return; }
-    setDocuments((current) => current.map((doc) => doc.id === documentId ? { ...doc, review_status: reviewStatus } : doc));
-    toast.success(t("Statut du justificatif mis à jour."));
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) { toast.error(t("Session administrateur requise.")); return; }
+      const { error: updateError } = await supabase.from("verification_documents").update({ review_status: reviewStatus, reviewed_at: new Date().toISOString(), reviewed_by: user.id }).eq("id", documentId);
+      if (updateError) { toast.error(t("Une erreur technique est survenue. Réessayez.")); return; }
+      setDocuments((current) => current.map((doc) => doc.id === documentId ? { ...doc, review_status: reviewStatus } : doc));
+      toast.success(t("Statut du justificatif mis à jour."));
+    } catch {
+      toast.error(t("Une erreur technique est survenue. Réessayez."));
+    }
   };
 
+  const loadCommissionInvoices = useCallback(async () => {
+    const generation = ++commissionInvoiceLoadGeneration.current;
+    try {
+      const { data, error: invoicesError } = await supabase
+        .from("maree_monthly_commission_invoices")
+        .select("id,restaurant_id,period_start,period_end,due_date,commission_total,delivery_total,subscription_total,status,declared_at,payment_method,payment_reference")
+        .order("period_start", { ascending: false });
+
+      if (generation !== commissionInvoiceLoadGeneration.current) return;
+      if (invoicesError) {
+        setCommissionInvoices([]);
+        setReportingError(t("Relevés financiers Marée indisponibles : vérifiez la synchronisation du schéma Supabase."));
+        console.warn("Marée commission statements could not be loaded", invoicesError);
+        return;
+      }
+
+      setCommissionInvoices((data ?? []) as AdminCommissionInvoice[]);
+      const invoiceLoadError = t("Relevés financiers Marée indisponibles : vérifiez la synchronisation du schéma Supabase.");
+      setReportingError((current) => current === invoiceLoadError ? null : current);
+    } catch (cause) {
+      if (generation !== commissionInvoiceLoadGeneration.current) return;
+      setCommissionInvoices([]);
+      setReportingError(t("Relevés financiers Marée indisponibles : vérifiez la synchronisation du schéma Supabase."));
+      console.warn("Marée commission statements could not be loaded", cause);
+    }
+  }, [t]);
+
   const loadRequests = useCallback(async () => {
+    const requestGeneration = ++loadRequestsGeneration.current;
+    const isCurrentRequest = () => requestGeneration === loadRequestsGeneration.current;
     setLoading(true);
     setError(null);
     try {
       const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (!isCurrentRequest()) return;
+      authUserIdRef.current = user?.id ?? null;
       if (authError) throw authError;
       if (!user) {
         setIsAdmin(false);
         setRequests([]);
+        setDocuments([]);
+        setAllOrders([]);
+        setCommissionInvoices([]);
         return;
       }
       const { data: adminAccess, error: adminAccessError } = await supabase.rpc("is_current_user_admin");
+      if (!isCurrentRequest()) return;
       if (adminAccessError) throw adminAccessError;
       if (adminAccess !== true) {
         setIsAdmin(false);
         setRequests([]);
+        setDocuments([]);
+        setAllOrders([]);
+        setCommissionInvoices([]);
         setError(t("Accès réservé à l’équipe d’administration."));
         return;
       }
       setIsAdmin(true);
+      setInvoiceRealtimeError(false);
       // Load verification requests independently so a reporting query cannot
       // prevent admins from reviewing pending fishermen/restaurants.
       const { data: data, error: requestsError } = await supabase
@@ -120,13 +173,16 @@ function Admin() {
         .select("id,user_id,requested_role,business_name,contact_name,phone,registration_number,evidence_note,fisher_category,compliance_details,created_at")
         .eq("status", "pending")
         .order("created_at", { ascending: true });
+      if (!isCurrentRequest()) return;
       if (requestsError) throw requestsError;
       setRequests((data ?? []) as VerificationRequest[]);
       const requestIds = (data ?? []).map((item) => item.id);
       if (requestIds.length) {
         const { data: docs, error: docsError } = await supabase.from("verification_documents").select("id,request_id,original_filename,document_type,file_path,expires_at,review_status,reviewer_note").in("request_id", requestIds);
+        if (!isCurrentRequest()) return;
         if (docsError) throw docsError;
         const hydrated = await Promise.all((docs ?? []).map(async (doc) => { const { data: signed } = await supabase.storage.from("fisher-compliance").createSignedUrl(doc.file_path, 300); return { ...doc, signed_url: signed?.signedUrl ?? null }; }));
+        if (!isCurrentRequest()) return;
         setDocuments(hydrated as VerificationDocument[]);
       } else setDocuments([]);
 
@@ -134,6 +190,7 @@ function Admin() {
       const { data: orderRows, error: orderError } = await supabase.from("orders")
         .select("id,catch_id,quantity_kg,status,created_at,product_subtotal,maree_fee,delivery_fee,delivery_fee_payer_snapshot,tip_amount,fisher_payment_status")
         .order("created_at", { ascending: false });
+      if (!isCurrentRequest()) return;
       if (!orderError) {
         setAllOrders((orderRows ?? []) as AdminOrder[]);
         setReportingError(null);
@@ -141,29 +198,166 @@ function Admin() {
         setAllOrders([]);
         setReportingError(t("Données financières indisponibles : vérifiez la synchronisation du schéma Supabase."));
       }
-      const { data: commissionRows, error: commissionError } = await supabase
-        .from("maree_monthly_commission_invoices")
-        .select("id,restaurant_id,period_start,period_end,due_date,commission_total,delivery_total,subscription_total,status,declared_at,payment_method,payment_reference")
-        .order("period_start", { ascending: false });
-      if (!commissionError) setCommissionInvoices((commissionRows ?? []) as AdminCommissionInvoice[]);
-      if (commissionError) {
-        setReportingError(t("Relevés financiers Marée indisponibles : vérifiez la synchronisation du schéma Supabase."));
-        console.warn("Marée commission statements could not be loaded", commissionError);
-      }
+      await loadCommissionInvoices();
       const {data:commercialRows,error:commercialLoadError}=await supabase.rpc('get_maree_commercial_settings');
+      if (!isCurrentRequest()) return;
       if(commercialLoadError){setCommercialError(t('Paramètres commerciaux indisponibles.'));console.warn('Commercial settings could not be loaded',commercialLoadError);}
       else {const commercial=Array.isArray(commercialRows)?commercialRows[0]:commercialRows;if(commercial){setMareeFeePercent((Number(commercial.maree_fee_rate)*100).toString());setDeliveryFeePercent((Number(commercial.delivery_fee_rate)*100).toString());setDeliveryFeePayer(commercial.delivery_fee_payer==='fisher'?'fisher':'buyer');setMonthlySubscriptionFee(Number(commercial.monthly_subscription_fee??19.99).toFixed(2));setCommercialError(null);}}
       if (orderError) {
         console.warn("Admin reporting data could not be fully loaded", { orderError });
       }
     } catch (cause) {
+      if (!isCurrentRequest()) return;
       setError(t("Impossible de charger les demandes."));
     } finally {
-      setLoading(false);
+      if (isCurrentRequest()) setLoading(false);
     }
-  }, [t]);
+  }, [loadCommissionInvoices, t]);
 
   useEffect(() => { void loadRequests(); }, [loadRequests]);
+
+  useEffect(() => {
+    let active = true;
+    let generation = 0;
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      const requestGeneration = ++generation;
+      const nextUserId = session?.user.id ?? null;
+      authUserIdRef.current = nextUserId;
+      setAuthUserId(nextUserId);
+      setIsAdmin(false);
+      setLoading(true);
+      setError(null);
+      loadRequestsGeneration.current += 1;
+      commissionInvoiceLoadGeneration.current += 1;
+      setInvoiceRealtimeError(false);
+      setRequests([]);
+      setDocuments([]);
+      setAllOrders([]);
+      setCommissionInvoices([]);
+      // Do not call Supabase again inside its auth callback; let its auth lock
+      // release before rechecking the role and refreshing the admin workspace.
+      window.setTimeout(() => {
+        if (active && requestGeneration === generation) void loadRequests();
+      }, 0);
+    });
+    const initialGeneration = generation;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (active && generation === initialGeneration) {
+        const sessionUserId = data.session?.user.id ?? null;
+        setAuthUserId(sessionUserId);
+        if (authUserIdRef.current !== sessionUserId) {
+          authUserIdRef.current = sessionUserId;
+          void loadRequests();
+        }
+      }
+    });
+    return () => {
+      active = false;
+      generation += 1;
+      authListener.subscription.unsubscribe();
+    };
+  }, [loadRequests]);
+
+  useEffect(() => {
+    if (!isAdmin || !authUserId) {
+      return;
+    }
+
+    let active = true;
+    let channelGeneration = 0;
+    let focusGeneration = 0;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+
+    const revokeAdminAccess = (message: string) => {
+      loadRequestsGeneration.current += 1;
+      commissionInvoiceLoadGeneration.current += 1;
+      setIsAdmin(false);
+      setLoading(false);
+      setError(message);
+      setRequests([]);
+      setDocuments([]);
+      setAllOrders([]);
+      setCommissionInvoices([]);
+    };
+
+    const subscribeToCorrections = async () => {
+      const requestGeneration = ++channelGeneration;
+      try {
+        const { data: adminAccess, error: adminAccessError } = await supabase.rpc("is_current_user_admin");
+        if (!active || requestGeneration !== channelGeneration) return;
+        if (adminAccessError || adminAccess !== true) {
+          revokeAdminAccess(t("Accès réservé à l’équipe d’administration."));
+          return;
+        }
+        setInvoiceRealtimeError(false);
+
+        channel = supabase
+          .channel("admin-maree-invoice-notifications-" + authUserId)
+          .on("postgres_changes", {
+            event: "INSERT",
+            schema: "public",
+            table: "notifications",
+            filter: "user_id=eq." + authUserId,
+          }, (payload) => {
+            const notification = payload.new as { event_type?: string };
+            if (notification.event_type === "maree_invoice_payment_evidence_updated" && active && requestGeneration === channelGeneration) {
+              void loadCommissionInvoices();
+            }
+          })
+          .subscribe((status) => {
+            if (!active || requestGeneration !== channelGeneration) return;
+            // Fetch after the channel is live so a correction cannot be missed
+            // between the initial invoice query and the Realtime subscription.
+            if (status === "SUBSCRIBED") {
+              setInvoiceRealtimeError(false);
+              void loadCommissionInvoices();
+            } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+              setInvoiceRealtimeError(true);
+            }
+          });
+      } catch {
+        if (active && requestGeneration === channelGeneration) {
+          revokeAdminAccess(t("Impossible de vérifier l’accès administrateur. Réessayez."));
+        }
+      }
+    };
+
+    void subscribeToCorrections();
+    const revalidateAdminOnFocus = () => {
+      const requestGeneration = ++focusGeneration;
+      window.setTimeout(async () => {
+        if (!active || requestGeneration !== focusGeneration) return;
+        try {
+          const { data: { user }, error: authError } = await supabase.auth.getUser();
+          if (!active || requestGeneration !== focusGeneration) return;
+          if (authError || !user || user.id !== authUserId) {
+            revokeAdminAccess(t("Session administrateur requise."));
+            return;
+          }
+          const { data: adminAccess, error: adminAccessError } = await supabase.rpc("is_current_user_admin");
+          if (!active || requestGeneration !== focusGeneration || user.id !== authUserId) return;
+          if (adminAccessError || adminAccess !== true) {
+            revokeAdminAccess(t("Accès réservé à l’équipe d’administration."));
+          }
+        } catch {
+          if (active && requestGeneration === focusGeneration) {
+            revokeAdminAccess(t("Impossible de vérifier l’accès administrateur. Réessayez."));
+          }
+        }
+      }, 0);
+    };
+    window.addEventListener("focus", revalidateAdminOnFocus);
+    const accessRevalidationInterval = window.setInterval(revalidateAdminOnFocus, 60_000);
+    return () => {
+      active = false;
+      channelGeneration += 1;
+      focusGeneration += 1;
+      window.removeEventListener("focus", revalidateAdminOnFocus);
+      window.clearInterval(accessRevalidationInterval);
+      if (channel) void supabase.removeChannel(channel);
+    };
+  }, [isAdmin, authUserId, loadCommissionInvoices, t]);
 
   const saveCommercialSettings = async () => {
     const commission=Number(mareeFeePercent),delivery=Number(deliveryFeePercent),subscription=Number(monthlySubscriptionFee);
@@ -184,27 +378,37 @@ function Admin() {
 
   const verifyCommissionPayment = async (invoiceId: string) => {
     setBusyId(invoiceId);
-    const { error: verifyError } = await supabase.rpc("verify_maree_commission_invoice_paid", { p_invoice_id: invoiceId });
-    setBusyId(null);
-    if (verifyError) { toast.error(t("Une erreur technique est survenue. Réessayez.")); return; }
-    toast.success(t("Paiement Marée vérifié et enregistré."));
-    setCommissionInvoices((current) => current.map((invoice) => invoice.id === invoiceId ? { ...invoice, status: "paid" } : invoice));
+    try {
+      const { error: verifyError } = await supabase.rpc("verify_maree_commission_invoice_paid", { p_invoice_id: invoiceId });
+      if (verifyError) { toast.error(t("Une erreur technique est survenue. Réessayez.")); return; }
+      toast.success(t("Paiement Marée vérifié et enregistré."));
+      setCommissionInvoices((current) => current.map((invoice) => invoice.id === invoiceId ? { ...invoice, status: "paid" } : invoice));
+    } catch {
+      toast.error(t("Une erreur technique est survenue. Réessayez."));
+    } finally {
+      setBusyId(null);
+    }
   };
 
   const review = async (requestId: string, status: "approved" | "rejected") => {
     setBusyId(requestId);
-    const { error: reviewError } = await supabase.rpc("review_verification_request", {
-      p_request_id: requestId,
-      p_status: status,
-      p_reviewer_note: notes[requestId]?.trim() || null,
-    });
-    setBusyId(null);
-    if (reviewError) {
+    try {
+      const { error: reviewError } = await supabase.rpc("review_verification_request", {
+        p_request_id: requestId,
+        p_status: status,
+        p_reviewer_note: notes[requestId]?.trim() || null,
+      });
+      if (reviewError) {
+        toast.error(t("Une erreur technique est survenue. Réessayez."));
+        return;
+      }
+      toast.success(status === "approved" ? t("Demande approuvée. Le rôle professionnel a été attribué.") : t("Demande refusée."));
+      setRequests((current) => current.filter((request) => request.id !== requestId));
+    } catch {
       toast.error(t("Une erreur technique est survenue. Réessayez."));
-      return;
+    } finally {
+      setBusyId(null);
     }
-    toast.success(status === "approved" ? t("Demande approuvée. Le rôle professionnel a été attribué.") : t("Demande refusée."));
-    setRequests((current) => current.filter((request) => request.id !== requestId));
   };
 
   return (
@@ -265,7 +469,8 @@ function Admin() {
         </section>;
       })()}
       {isAdmin && !loading && <section className="card grid gap-3 p-5">
-        <div><h2 className="font-display text-2xl font-semibold">{t("Commissions Marée à vérifier")}</h2><p className="text-sm text-muted-foreground">{t("Les restaurants déclarent leurs règlements hors plateforme. Seule cette validation administrative marque le relevé comme payé.")}</p></div>
+        <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-display text-2xl font-semibold">{t("Commissions Marée à vérifier")}</h2><p className="text-sm text-muted-foreground">{t("Les restaurants déclarent leurs règlements hors plateforme. Seule cette validation administrative marque le relevé comme payé.")}</p></div><button type="button" className="btn border border-border" onClick={() => void loadCommissionInvoices()}>{t("Actualiser")}</button></div>
+        {invoiceRealtimeError && <p role="status" className="text-sm text-muted-foreground">{t("Les relevés ne se mettent plus à jour automatiquement. Utilisez Actualiser pour charger les dernières informations.")}</p>}
         {commissionInvoices.length===0 ? <p className="text-sm text-muted-foreground">{t("Aucun relevé mensuel de commission généré.")}</p> :
           <ul className="grid gap-2">{commissionInvoices.map((invoice)=><li key={invoice.id} className="rounded-xl border border-border p-4">
             <div className="flex flex-wrap justify-between gap-2"><strong>{t("Restaurant")} · {invoice.restaurant_id.slice(0,8).toUpperCase()} · {invoice.period_start} — {invoice.period_end}</strong><strong>{new Intl.NumberFormat("en-GB",{style:"currency",currency:"GBP"}).format(Number(invoice.subscription_total??0)+Number(invoice.commission_total)+Number(invoice.delivery_total))}</strong></div>
