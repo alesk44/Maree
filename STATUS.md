@@ -1,6 +1,6 @@
 # Statut de préparation — Marée Jersey
 
-Mise à jour : 13 décembre 2026. Branche `codex/maree-completion-20261201`, rebasée sur `origin/main`; candidat MFA/AAL2 commité localement. La branche n’est pas encore publiée. `supabase/.temp/` reste non lu et hors Git.
+Mise à jour : 13 décembre 2026. Branche `codex/maree-completion-20261201`, rebasée sur `origin/main`; PR brouillon [#27](https://github.com/alesk44/Maree/pull/27). `supabase/.temp/` reste non lu et hors Git.
 
 ## État des blocs
 
@@ -17,7 +17,8 @@ Mise à jour : 13 décembre 2026. Branche `codex/maree-completion-20261201`, reb
 | Réconciliation du schéma distant | Orchestrateur | Bloquant migration distante | Historique jusqu’à `20261103220545`; 14 migrations locales manquantes; deux tables et trois colonnes locales absentes côté distant |
 | Recette Google OAuth, SMTP, compte admin et Revolut | Propriétaire + orchestrateur | Non vérifiée | Aucune authentification réelle, réception d’e-mail, connexion admin ou transaction testée |
 | Domaine et informations juridiques | Propriétaire | À fournir | Domaine, entité/adresse, politique de confidentialité, conditions et statut GST non confirmés |
-| Publication / PR / merge | Orchestrateur | À faire | Candidat commité et rebasé localement; branche à publier, PR brouillon et CI GitHub à vérifier |
+| Publication / PR | Orchestrateur | Validé, CI partielle | Branche publiée et PR #27 ouverte en brouillon; Build verification, Marée CI et Verify PASS; Database Contract et Supabase migration tests en cours |
+| Merge / déploiement | Orchestrateur | Non effectué | PR brouillon; aucun merge ni déploiement |
 | Migration distante / déploiement public | Orchestrateur | Non effectué | Aucun changement distant ni déploiement dans cette session |
 | Office Gmail et factures | Après mise en service | Planifié | Processus à cadrer; toute émission/validation reste supervisée par une personne |
 
