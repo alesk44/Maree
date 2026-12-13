@@ -1,15 +1,49 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(64);
+select plan(70);
 
 insert into auth.users (id,email) values
   ('00000000-0000-4000-8000-000000000091','aal2-admin@test.local'),
   ('00000000-0000-4000-8000-000000000092','legacy-role-admin@test.local'),
   ('00000000-0000-4000-8000-000000000093','aal2-fisher-owner@test.local'),
   ('00000000-0000-4000-8000-000000000094','aal2-review-subject@test.local'),
-  ('00000000-0000-4000-8000-000000000095','aal2-restaurant@test.local')
+  ('00000000-0000-4000-8000-000000000095','aal2-restaurant@test.local'),
+  ('780bc2e2-b40f-45f9-87b1-4ccec3391454','legacy-bootstrap-admin@test.local'),
+  ('00000000-0000-4000-8000-000000000096','mareejersey@gmail.com')
 on conflict (id) do nothing;
+
+-- Preserve the existing grant until the exact owner Gmail identity is confirmed.
+insert into private.admin_users(user_id)
+values ('780bc2e2-b40f-45f9-87b1-4ccec3391454')
+on conflict (user_id) do nothing;
+insert into private.admin_users(user_id)
+values ('00000000-0000-4000-8000-000000000091')
+on conflict (user_id) do nothing;
+select is((select count(*) from private.admin_users
+  where user_id='780bc2e2-b40f-45f9-87b1-4ccec3391454'::uuid),
+  1::bigint,'legacy admin grant remains while owner Gmail is unconfirmed');
+select is((select count(*) from private.admin_users
+  where user_id='00000000-0000-4000-8000-000000000096'::uuid),
+  0::bigint,'unconfirmed owner Gmail signup receives no admin grant');
+set local role authenticated;
+set local "request.jwt.claim.sub"='780bc2e2-b40f-45f9-87b1-4ccec3391454';
+set local "request.jwt.claims"='{"sub":"780bc2e2-b40f-45f9-87b1-4ccec3391454","role":"authenticated","aal":"aal1"}';
+select ok(not private.is_current_user_admin(),
+  'preserved legacy grant still requires AAL2 and cannot authorize an AAL1 session');
+reset role;
+update auth.users
+set email_confirmed_at=now()
+where id='00000000-0000-4000-8000-000000000096'::uuid;
+select is((select count(*) from private.admin_users
+  where user_id='00000000-0000-4000-8000-000000000096'::uuid),
+  1::bigint,'confirmed owner Gmail signup receives its admin grant');
+select is((select count(*) from private.admin_users
+  where user_id='780bc2e2-b40f-45f9-87b1-4ccec3391454'::uuid),
+  0::bigint,'legacy admin grant is revoked only after confirmed owner bootstrap');
+select is((select count(*) from private.admin_users
+  where user_id='00000000-0000-4000-8000-000000000091'::uuid),
+  1::bigint,'bootstrap revocation leaves unrelated explicit admins intact');
 
 update public.profiles set role='restaurant'
 where id in ('00000000-0000-4000-8000-000000000091','00000000-0000-4000-8000-000000000095');
@@ -17,9 +51,6 @@ update public.profiles set role='admin'
 where id='00000000-0000-4000-8000-000000000092';
 update public.profiles set role='fisher'
 where id='00000000-0000-4000-8000-000000000093';
-insert into private.admin_users(user_id)
-values ('00000000-0000-4000-8000-000000000091')
-on conflict (user_id) do nothing;
 
 insert into public.catches
   (id,fisher_id,species,zone,caught_at,landed_at,quantity_kg,remaining_kg,
@@ -100,12 +131,13 @@ values
 
 insert into public.maree_monthly_commission_invoices
   (id,restaurant_id,period_start,period_end,due_date,commission_total,delivery_total,
-   status,declared_at,declared_by)
+   status,declared_at,declared_by,payment_method,payment_reference)
 values
   ('70000000-0000-4000-8000-000000000091',
    '00000000-0000-4000-8000-000000000095',
    '2026-11-01','2026-11-30','2026-12-07',6.50,20.00,
-   'declared_paid',now(),'00000000-0000-4000-8000-000000000095');
+   'declared_paid',now(),'00000000-0000-4000-8000-000000000095',
+   'bank_transfer','AAL2-ADMIN-CONTRACT');
 
 select ok((select prosecdef and proconfig @> array['search_path=""']
   from pg_proc where oid='private.is_current_user_admin()'::regprocedure),

@@ -1,16 +1,18 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(32);
+select plan(42);
 
 insert into auth.users (id,email) values
   ('00000000-0000-4000-8000-000000000051','maree-payment-owner@test.local'),
   ('00000000-0000-4000-8000-000000000052','maree-payment-other@test.local'),
-  ('00000000-0000-4000-8000-000000000053','maree-payment-admin@test.local')
+  ('00000000-0000-4000-8000-000000000053','maree-payment-admin@test.local'),
+  ('00000000-0000-4000-8000-000000000054','maree-payment-legacy-owner@test.local')
 on conflict (id) do nothing;
 
 update public.profiles set role='restaurant'
-where id in ('00000000-0000-4000-8000-000000000051','00000000-0000-4000-8000-000000000052');
+where id in ('00000000-0000-4000-8000-000000000051','00000000-0000-4000-8000-000000000052',
+             '00000000-0000-4000-8000-000000000054');
 update public.profiles set role='admin'
 where id='00000000-0000-4000-8000-000000000053';
 
@@ -25,6 +27,21 @@ insert into public.maree_monthly_commission_invoices (
   '00000000-0000-4000-8000-000000000051',
   '2026-09-01','2026-09-30','2026-10-07',6.50,20.00,'open'
 );
+
+-- Simulate pre-evidence declarations. Restaurants must be able to correct these
+-- rows, while the admin verification RPC must reject them until both fields exist.
+insert into public.maree_monthly_commission_invoices (
+  id,restaurant_id,period_start,period_end,due_date,commission_total,delivery_total,
+  status,declared_at,declared_by,payment_method,payment_reference
+) values
+  ('40000000-0000-4000-8000-000000000052',
+   '00000000-0000-4000-8000-000000000052',
+   '2026-09-01','2026-09-30','2026-10-07',4.00,0.00,
+   'declared_paid',now(),'00000000-0000-4000-8000-000000000052',null,'LEGACY-REFERENCE-ONLY'),
+  ('40000000-0000-4000-8000-000000000053',
+   '00000000-0000-4000-8000-000000000054',
+   '2026-09-01','2026-09-30','2026-10-07',5.00,0.00,
+   'declared_paid',now(),'00000000-0000-4000-8000-000000000054','bank_transfer',null);
 
 select ok((select prosecdef and proconfig @> array['search_path=""']
   from pg_proc where oid='public.declare_maree_commission_invoice_paid(uuid,text,text)'::regprocedure),
@@ -190,6 +207,63 @@ select throws_ok(
   'restaurant cannot change payment evidence after an admin has verified the invoice'
 );
 reset role;
+
+set local role authenticated;
+set local "request.jwt.claim.sub"='00000000-0000-4000-8000-000000000053';
+set local "request.jwt.claims"='{"sub":"00000000-0000-4000-8000-000000000053","role":"authenticated","aal":"aal2"}';
+select throws_ok(
+  $$select public.verify_maree_commission_invoice_paid('40000000-0000-4000-8000-000000000052')$$,
+  'P0001','Payment method and reference are required before verification',
+  'AAL2 admin cannot verify a legacy declaration missing its payment method'
+);
+select throws_ok(
+  $$select public.verify_maree_commission_invoice_paid('40000000-0000-4000-8000-000000000053')$$,
+  'P0001','Payment method and reference are required before verification',
+  'AAL2 admin cannot verify a legacy declaration missing its payment reference'
+);
+reset role;
+select is((select status from public.maree_monthly_commission_invoices
+  where id='40000000-0000-4000-8000-000000000052'),
+  'declared_paid','rejected verification leaves a declaration missing method unchanged');
+select is((select status from public.maree_monthly_commission_invoices
+  where id='40000000-0000-4000-8000-000000000053'),
+  'declared_paid','rejected verification leaves a declaration missing reference unchanged');
+
+set local role authenticated;
+set local "request.jwt.claim.sub"='00000000-0000-4000-8000-000000000052';
+set local "request.jwt.claims"='{"sub":"00000000-0000-4000-8000-000000000052","role":"authenticated"}';
+select lives_ok(
+  $$select public.declare_maree_commission_invoice_paid('40000000-0000-4000-8000-000000000052','revolut','LEGACY-CORRECTED-052')$$,
+  'restaurant owner can correct a legacy declaration missing its payment method'
+);
+reset role;
+set local role authenticated;
+set local "request.jwt.claim.sub"='00000000-0000-4000-8000-000000000054';
+set local "request.jwt.claims"='{"sub":"00000000-0000-4000-8000-000000000054","role":"authenticated"}';
+select lives_ok(
+  $$select public.declare_maree_commission_invoice_paid('40000000-0000-4000-8000-000000000053','bank_transfer','LEGACY-CORRECTED-053')$$,
+  'restaurant owner can correct a legacy declaration missing its payment reference'
+);
+reset role;
+
+set local role authenticated;
+set local "request.jwt.claim.sub"='00000000-0000-4000-8000-000000000053';
+set local "request.jwt.claims"='{"sub":"00000000-0000-4000-8000-000000000053","role":"authenticated","aal":"aal2"}';
+select lives_ok(
+  $$select public.verify_maree_commission_invoice_paid('40000000-0000-4000-8000-000000000052')$$,
+  'AAL2 admin can verify a legacy declaration after evidence correction'
+);
+select lives_ok(
+  $$select public.verify_maree_commission_invoice_paid('40000000-0000-4000-8000-000000000053')$$,
+  'AAL2 admin can verify a second legacy declaration after evidence correction'
+);
+reset role;
+select is((select status from public.maree_monthly_commission_invoices
+  where id='40000000-0000-4000-8000-000000000052'),
+  'paid','corrected method allows final invoice verification');
+select is((select status from public.maree_monthly_commission_invoices
+  where id='40000000-0000-4000-8000-000000000053'),
+  'paid','corrected reference allows final invoice verification');
 
 select * from finish();
 rollback;
