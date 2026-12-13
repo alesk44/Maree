@@ -1,6 +1,6 @@
 # Statut de préparation — Marée Jersey
 
-Mise à jour : 13 décembre 2026. Branche `codex/maree-completion-20261201`; HEAD avant le candidat MFA/AAL2 : `52b9805`. Les changements listés ci-dessous sont locaux et non commités. `supabase/.temp/` reste non lu et hors Git.
+Mise à jour : 13 décembre 2026. Branche `codex/maree-completion-20261201`, rebasée sur `origin/main`; candidat MFA/AAL2 commité localement. La branche n’est pas encore publiée. `supabase/.temp/` reste non lu et hors Git.
 
 ## État des blocs
 
@@ -17,7 +17,7 @@ Mise à jour : 13 décembre 2026. Branche `codex/maree-completion-20261201`; HEA
 | Réconciliation du schéma distant | Orchestrateur | Bloquant migration distante | Historique jusqu’à `20261103220545`; 14 migrations locales manquantes; deux tables et trois colonnes locales absentes côté distant |
 | Recette Google OAuth, SMTP, compte admin et Revolut | Propriétaire + orchestrateur | Non vérifiée | Aucune authentification réelle, réception d’e-mail, connexion admin ou transaction testée |
 | Domaine et informations juridiques | Propriétaire | À fournir | Domaine, entité/adresse, politique de confidentialité, conditions et statut GST non confirmés |
-| Commit / PR / merge | Orchestrateur | À faire | Changements MFA/AAL2 et documentation non commités; CI GitHub à vérifier sur le commit final |
+| Publication / PR / merge | Orchestrateur | À faire | Candidat commité et rebasé localement; branche à publier, PR brouillon et CI GitHub à vérifier |
 | Migration distante / déploiement public | Orchestrateur | Non effectué | Aucun changement distant ni déploiement dans cette session |
 | Office Gmail et factures | Après mise en service | Planifié | Processus à cadrer; toute émission/validation reste supervisée par une personne |
 
@@ -25,7 +25,7 @@ Mise à jour : 13 décembre 2026. Branche `codex/maree-completion-20261201`; HEA
 
 - `npm run lint` : réussite.
 - `node node_modules/typescript/bin/tsc --noEmit` : réussite.
-- `npm test` : 9 fichiers, 41 tests Vitest réussis.
+- `npm test` avec URL Supabase locale fictive et clé publique fictive (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`) : 9 fichiers, 41 tests Vitest réussis; le test de routage ne lance aucune requête réseau. Sans ces variables requises par `src/lib/supabase.ts`, un lancement nu échoue avant le test de routage.
 - `npm run build` : bundle client, SSR et module Cloudflare Workers générés; avertissements Vite/Wrangler non bloquants.
 - `npm exec --yes --package=supabase@3.4.0 -- supabase test db` : 15 fichiers, 498 assertions pgTAP réussies sur le stack local `127.0.0.1:55422`.
 - Les agents spécialisés auteur/relecteur SQL et frontend ont fini leur revue. Deno et une recette navigateur authentifiée ne sont pas disponibles/vérifiés.

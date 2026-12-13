@@ -4,7 +4,7 @@ Mise à jour : 13 décembre 2026. Ce plan décrit le candidat local sur la branc
 
 ## État réel vérifié
 
-- Dépôt : worktree `C:\Users\User\Documents\ChatGPT\maree\maree-completion-20261201`, branche `codex/maree-completion-20261201`, HEAD antérieur aux changements MFA/AAL2 : `52b9805`. Les changements de ce candidat sont encore locaux et non commités.
+- Dépôt : worktree `C:\Users\User\Documents\ChatGPT\maree\maree-completion-20261201`, branche `codex/maree-completion-20261201`, rebasée sur `origin/main`. Le candidat MFA/AAL2 est commité localement; la branche n’est pas encore publiée.
 - Supabase officiel `maree-jersey` (`eu-west-2`) : `ACTIVE_HEALTHY`. Consultation limitée au statut, à l’historique des migrations et aux métadonnées de schéma. Aucune donnée d’utilisateur, clé ou secret n’a été consulté.
 - L’historique distant s’arrête à `20261103220545`. Le dépôt contient 14 migrations locales absentes de cet historique. Le schéma distant expose 14 tables publiques avec RLS activé et 0 ligne signalée pour chacune. Le diff relevé comprend deux tables et trois colonnes locales absentes à distance; la vue `public_fisher_directory` existe des deux côtés. Cet écart interdit de considérer une migration distante comme prête sans comparaison et plan de séquencement.
 - Docker Desktop répond en version 29.10.1. Le stack Supabase local dédié `maree-local-supabase-20261201` utilise les ports 55420–55427. PostgreSQL, Auth, Storage, Realtime, Studio, Mailpit et Analytics sont sains; Vector redémarre. Les autres stacks et volumes trouvés sont restés intacts.
@@ -32,7 +32,7 @@ Marée Jersey met en relation pêcheurs et restaurants de Jersey. Les factures d
 | Priorité | Tâche | Dépendance | Sortie vérifiable |
 | --- | --- | --- | --- |
 | P0 | Réconcilier l’historique distant et les 14 migrations locales manquantes | Comparaison complète des fichiers et état de sauvegarde/restauration contrôlé | Procédure ordonnée et revue SQL avant tout changement distant |
-| P0 | Finaliser revue Git, commit, CI et PR du candidat | CI GitHub et absence de régression après mise à jour de `main` | Commit/PR et checks verts; aucun merge automatique présumé |
+| P0 | Publier la branche et ouvrir une PR brouillon, puis vérifier la CI GitHub | Publication de la branche | PR et checks verts; aucun merge automatique présumé |
 | P0 | Acheter/configurer le domaine canonique et les origines/callbacks OAuth | Domaine choisi | Connexion sur le domaine final observée |
 | P0 | Configurer puis tester Google OAuth, SMTP et notifications | Domaine et secrets fournisseur saisis directement par le propriétaire dans les consoles | Scénarios e-mail/Google réels réussis sans partager de secrets dans le chat |
 | P0 | Confirmer le compte Auth `mareejersey@gmail.com` et son enrôlement TOTP | Connexion du propriétaire | Accès admin AAL2 réellement observé |
