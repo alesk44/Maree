@@ -90,6 +90,9 @@ jobs:
           cp "$GITHUB_WORKSPACE/supabase/migrations/20261213160001_guard_commission_payment_verification_and_bootstrap_admin_after_aal2.sql" supabase/migrations/
           supabase --workdir "$RUNNER_TEMP/maree-rehearsal" migration up --local --include-all
           supabase --workdir "$RUNNER_TEMP/maree-rehearsal" migration list --local
+          echo "REHEARSED_SCHEMA"
+          docker exec -i supabase_db_maree-migration-rehearsal psql -U postgres -d postgres -At -F "|" < "$RUNNER_TEMP/maree-rehearsal/fingerprint.sql"
+          docker exec -i supabase_db_maree-migration-rehearsal psql -U postgres -d postgres -At -F "|" < "$RUNNER_TEMP/maree-rehearsal/detail.sql"
       - name: Run database contracts against the rehearsed stack
         shell: bash
         run: |
@@ -97,3 +100,57 @@ jobs:
           cd "$RUNNER_TEMP/maree-rehearsal"
           cp -R "$GITHUB_WORKSPACE/supabase/tests" supabase/tests
           supabase --workdir "$RUNNER_TEMP/maree-rehearsal" test db --local
+  canonical:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+      - name: Build the canonical schema on a separate runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/maree-rehearsal"
+          cd "$RUNNER_TEMP/maree-rehearsal"
+          mkdir -p supabase/migrations
+          cp "$GITHUB_WORKSPACE/supabase/config.toml" supabase/config.toml
+          sed -i -E 's/^project_id = .*/project_id = "maree-migration-rehearsal"/' supabase/config.toml
+          cp "$GITHUB_WORKSPACE"/supabase/migrations/*.sql supabase/migrations/
+          touch supabase/seed.sql
+          supabase --workdir "$RUNNER_TEMP/maree-rehearsal" start --exclude studio,edge-runtime,logflare,vector,imgproxy,mailpit > /dev/null
+          supabase --workdir "$RUNNER_TEMP/maree-rehearsal" migration up --local --include-all
+          cat > fingerprint.sql <<'SQL'
+          with objects as (
+           select 'columns' as kind, concat_ws('|',n.nspname,c.relname,a.attname,pg_catalog.format_type(a.atttypid,a.atttypmod),a.attnotnull::text,a.attidentity::text,a.attgenerated::text,coalesce(pg_get_expr(d.adbin,d.adrelid),'')) as obj
+           from pg_class c join pg_namespace n on n.oid=c.relnamespace join pg_attribute a on a.attrelid=c.oid left join pg_attrdef d on d.adrelid=c.oid and d.adnum=a.attnum
+           where n.nspname in ('public','private') and c.relkind in ('r','p','v','m') and a.attnum>0 and not a.attisdropped
+           union all
+           select 'relations',concat_ws('|',n.nspname,c.relname,c.relkind::text,c.relrowsecurity::text,c.relforcerowsecurity::text) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','private') and c.relkind in ('r','p','v','m')
+           union all
+           select 'functions',concat_ws('|',n.nspname,p.proname,pg_get_function_identity_arguments(p.oid),p.prosrc,p.prosecdef::text,p.provolatile::text,coalesce(array_to_string(p.proconfig,','),'')) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','private') and p.prokind in ('f','p') and not exists (select 1 from pg_depend d where d.classid='pg_proc'::regclass and d.objid=p.oid and d.deptype='e')
+           union all
+           select 'policies',concat_ws('|',schemaname,tablename,policyname,permissive,roles::text,cmd,coalesce(qual,''),coalesce(with_check,'')) from pg_policies where schemaname in ('public','private','storage')
+           union all
+           select 'constraints',concat_ws('|',n.nspname,c.relname,k.conname,pg_get_constraintdef(k.oid,true)) from pg_constraint k join pg_class c on c.oid=k.conrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','private')
+           union all
+           select 'indexes',concat_ws('|',n.nspname,c.relname,pg_get_indexdef(i.indexrelid)) from pg_index i join pg_class c on c.oid=i.indrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','private')
+           union all
+           select 'triggers',concat_ws('|',n.nspname,c.relname,t.tgname,pg_get_triggerdef(t.oid,true)) from pg_trigger t join pg_class c on c.oid=t.tgrelid join pg_namespace n on n.oid=c.relnamespace where not t.tgisinternal and (n.nspname in ('public','private') or (n.nspname='auth' and c.relname='users') or (n.nspname='storage' and c.relname='objects'))
+           union all
+           select 'views',concat_ws('|',n.nspname,c.relname,pg_get_viewdef(c.oid,true)) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','private') and c.relkind in ('v','m')
+          ) select kind,count(*)::int as objects,md5(string_agg(md5(obj),'' order by md5(obj))) as fingerprint from objects group by kind order by kind
+          SQL
+          cat > detail.sql <<'SQL'
+          select 'functions' as kind,concat_ws('.',n.nspname,p.proname)||'('||pg_get_function_identity_arguments(p.oid)||')' as name,md5(concat_ws('|',n.nspname,p.proname,pg_get_function_identity_arguments(p.oid),p.prosrc,p.prosecdef::text,p.provolatile::text,coalesce(array_to_string(p.proconfig,','),''))) as fingerprint
+          from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','private') and p.prokind in ('f','p') and not exists (select 1 from pg_depend d where d.classid='pg_proc'::regclass and d.objid=p.oid and d.deptype='e')
+          union all
+          select 'constraints',concat_ws('.',n.nspname,c.relname,k.conname),md5(concat_ws('|',n.nspname,c.relname,k.conname,pg_get_constraintdef(k.oid,true)))
+          from pg_constraint k join pg_class c on c.oid=k.conrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','private')
+          order by 1,2
+          SQL
+          docker exec -i supabase_db_maree-migration-rehearsal psql -U postgres -d postgres -At -F "|" < fingerprint.sql
+          docker exec -i supabase_db_maree-migration-rehearsal psql -U postgres -d postgres -At -F "|" < detail.sql
