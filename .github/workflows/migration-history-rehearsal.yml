@@ -27,7 +27,7 @@ jobs:
           mkdir -p supabase/migrations
           for file in "$GITHUB_WORKSPACE"/supabase/migrations/*.sql; do
             case "$(basename "$file")" in
-              20261103160000_recheck_fisher_eligibility_on_reservation.sql|20261103170000_bind_email_review_action_to_token.sql|20261103180000_add_missing_foreign_key_indexes.sql|20261103230000_fisher_cancellation_indemnity_receivables.sql|20261103235000_preserve_catch_state_on_cancellation.sql|20261104001000_preserve_catch_state_on_inventory_edit.sql|20261125104107_public_catch_traceability.sql|20261125112028_maree_restaurant_subscription_billing.sql|20261125234521_order_invoice_contact.sql|20261204233721_enforce_fisher_document_review_state.sql|20261204233722_bootstrap_admin_by_verified_email.sql|20261204233800_require_maree_payment_evidence.sql|20261205000712_notify_maree_payment_evidence_corrections.sql|20261213160000_enforce_admin_aal2_authorization.sql|20261213160001_guard_commission_payment_verification_and_bootstrap_admin_after_aal2.sql) continue ;;
+              20261103160000_recheck_fisher_eligibility_on_reservation.sql|20261103170000_bind_email_review_action_to_token.sql|20261103180000_add_missing_foreign_key_indexes.sql|20261103230000_fisher_cancellation_indemnity_receivables.sql|20261103235000_preserve_catch_state_on_cancellation.sql|20261104001000_preserve_catch_state_on_inventory_edit.sql|20261125104107_public_catch_traceability.sql|20261125112028_maree_restaurant_subscription_billing.sql|20261125234521_order_invoice_contact.sql|20261204233721_enforce_fisher_document_review_state.sql|20261204233722_bootstrap_admin_by_verified_email.sql|20261204233800_require_maree_payment_evidence.sql|20261205000712_notify_maree_payment_evidence_corrections.sql|20261213160000_enforce_admin_aal2_authorization.sql|20261213160001_guard_commission_payment_verification_and_bootstrap_admin_after_aal2.sql|20261215210000_reconcile_traceability_foreign_keys.sql) continue ;;
             esac
             cp "$file" supabase/migrations/
           done
@@ -88,6 +88,7 @@ jobs:
           cp "$GITHUB_WORKSPACE/supabase/migrations/20261205000712_notify_maree_payment_evidence_corrections.sql" supabase/migrations/
           cp "$GITHUB_WORKSPACE/supabase/migrations/20261213160000_enforce_admin_aal2_authorization.sql" supabase/migrations/
           cp "$GITHUB_WORKSPACE/supabase/migrations/20261213160001_guard_commission_payment_verification_and_bootstrap_admin_after_aal2.sql" supabase/migrations/
+          cp "$GITHUB_WORKSPACE/supabase/migrations/20261215210000_reconcile_traceability_foreign_keys.sql" supabase/migrations/
           supabase --workdir "$RUNNER_TEMP/maree-rehearsal" migration up --local --include-all
           supabase --workdir "$RUNNER_TEMP/maree-rehearsal" migration list --local
           echo "REHEARSED_SCHEMA"
