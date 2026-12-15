@@ -1,0 +1,4 @@
+-- Intentionally empty. This version was applied to an isolated local stack
+-- before admin operations required AAL2, and is absent from the recorded
+-- hosted migration history. The verified-email bootstrap now runs only in a
+-- later migration, after the AAL2 authorization policy is installed.

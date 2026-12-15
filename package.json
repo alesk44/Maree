@@ -12,7 +12,6 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "deploy": "npm run build && npx wrangler deploy",
     "cf-typegen": "wrangler types"
   },
   "overrides": {

@@ -1,5 +1,5 @@
 -- Marée Jersey commercial model: immutable order pricing, delivery revenue and monthly fisher statements.
--- Additive only. Apply to a preview database first; do not apply to production without approval.
+-- Additive only. Replay against the isolated local stack before any separately authorized production rollout.
 
 alter table public.orders
   add column if not exists fisher_id_snapshot uuid references public.profiles(id) on delete restrict,

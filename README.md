@@ -1,79 +1,73 @@
 # Marée Jersey
 
-Application de mise en relation entre les pêcheurs de Jersey et les restaurants locaux pour proposer la pêche du jour, fraîche et traçable.
+Marée Jersey met en relation les pêcheurs et les restaurants de Jersey pour publier des prises disponibles, gérer les réservations et conserver la traçabilité des lots.
 
-## Stack
+Stack : TanStack Start, React, TypeScript, Supabase Auth/Postgres/Storage/Realtime et Cloudflare Workers. Bun 1.4.5 est la version utilisée par la CI.
 
-- TanStack Start, React, TypeScript
-- Tailwind CSS
-- Supabase Auth, PostgreSQL, Row Level Security et Realtime
-- Bun pour l'installation et les scripts
-- Nitro / Cloudflare Workers pour l'hébergement prévu
+## Parcours utilisateur
+
+- Les comptes se créent par e-mail ou Google. Les nouveaux comptes commencent avec le rôle restaurant. Un pêcheur demande l’accès professionnel et doit être approuvé avant de publier.
+- Le catalogue contient uniquement les lots publiés par de vrais comptes pêcheurs. Il ne charge aucun jeu de données de démonstration.
+- Le restaurant réserve un lot disponible; le pêcheur gère la commande, son suivi et son QR de traçabilité.
+- Le pêcheur et le restaurant s’envoient leurs factures produits directement par e-mail. L’application ouvre un brouillon `mailto:`; chaque entreprise vérifie l’adresse, joint sa facture et l’envoie.
+- L’abonnement Marée est de 19,99 £ par mois civil complet, plus les frais applicables indiqués sur le relevé. Les paiements Marée via Revolut sont externes et manuels; une déclaration reste à vérifier par l’administration. Marée n’encaisse pas le prix des produits.
 
 ## Développement local
 
+Prérequis : Docker Desktop, Bun 1.4.5 et Supabase CLI 3.4.0 (ou version approuvée dans la CI).
+
 ```sh
-git clone https://github.com/alesk44/Maree.git
-cd Maree
-bun install
+bun install --frozen-lockfile
+bunx supabase start
 bun run dev
 ```
+
+Le `supabase/config.toml` utilise le projet Docker isolé `maree-local-supabase-20261201` sur les ports dédiés 55420–55427. Le stack existant a été identifié par ses labels Docker et ses volumes propres; ne change pas son `project_id` ni ces ports. `supabase start` ne doit servir que si ce stack est arrêté et qu’il est certain de démarrer le même projet local. N’attache pas ce dossier à un projet distant. En CLI v3, les commandes ciblent le local par défaut; n’ajoute pas `--remote`. N’utilise pas `db reset`.
+
+Le frontend attend `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` dans l’environnement local. Pour afficher seulement l’URL et la clé publique sans imprimer les lignes secrètes de la sortie CLI, filtre le statut ainsi :
+
+```powershell
+supabase status --output env | Select-String -Pattern '^(API_URL|PUBLISHABLE_KEY)='
+```
+
+Utilise ces deux valeurs pour `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY`. Ne mets jamais une clé `service_role` dans une variable `VITE_*`, le dépôt ou le navigateur.
 
 ## Vérifications
 
 ```sh
-bun run build
-bunx tsc --noEmit
 bun run lint
+bun run test
+bunx tsc --noEmit
+bun run build
+```
+
+La suite Vitest doit recevoir des valeurs locales de test si Supabase n’est pas configuré; elle ne contacte pas le réseau :
+
+```powershell
+  $env:VITE_SUPABASE_URL = 'http://127.0.0.1:55421'
+$env:VITE_SUPABASE_PUBLISHABLE_KEY = 'local-test-placeholder'
 bun run test
 ```
 
-Les workflows GitHub Actions exécutent build, TypeScript, ESLint et tests sur la branche de travail. Consulter les contrôles de la PR #2 pour le résultat du commit courant; un résultat ancien ne prouve pas le résultat du dernier commit.
+Les migrations et contrats SQL sont dans `supabase/migrations/` et `supabase/tests/`. Depuis cette worktree, les commandes sans `--remote` visent le stack local : `supabase migration list`, puis `supabase migration up` pour les migrations en attente, puis `supabase test db`. Ne lance jamais `db reset` pendant cette recette. Les scénarios de compte, e-mail, paiement, admin et scan doivent être testés avec des comptes synthétiques locaux et Mailpit avant la recette.
 
-## Fonctionnalités connectées à Supabase sur la branche de travail
+## Mise en production
 
-- Catalogue public : lots disponibles et profils de pêcheurs, actualisés en temps réel.
-- Espace restaurant : connexion, réservation transactionnelle, historique des commandes du compte.
-- Espace pêcheur : accès réservé au rôle pêcheur, publication et gestion de ses prises, suivi des commandes.
-- RPC `reserve_catch` : réservation transactionnelle avec contrôle du stock.
-- RPC `update_order_status` : changement sécurisé du statut d'une commande par le pêcheur concerné.
-- Scanner QR : caméra/photo/saisie, lecture des URL HTTPS, identifiants et formats GS1, association sécurisée aux lots/commandes via `attach_external_traceability`, et historique append-only. Les codes externes restent non vérifiés.
+Le seul chemin de déploiement documenté est le workflow manuel `.github/workflows/deploy-cloudflare.yml`, limité à `main` et au Worker `maree-jersey`. Il vérifie les indicateurs de préparation et variables techniques, exécute les tests Vitest puis le build avant `wrangler deploy`. Il ne joue pas les migrations SQL et ne peut pas vérifier lui-même le domaine, l’OAuth, le courrier, le cadre légal ni l’historique du projet Supabase. `npm run deploy` n’est volontairement pas exposé. Les indicateurs `MAREE_*_READY` sont des attestations manuelles, pas des preuves automatiques; les règles de protection GitHub pour l’environnement `production` doivent être configurées et vérifiées dans les paramètres du dépôt avant tout lancement.
 
-Les permissions de base de données et les migrations doivent être relues avant toute mise en production. Les contrôles automatisés ne remplacent pas les tests de bout en bout avec un vrai compte restaurant et un vrai compte pêcheur.
+Avant d’ouvrir le service :
 
-## Configuration Supabase
+1. Acheter et configurer le domaine; autoriser l’origine et le callback Google dans Supabase Auth.
+2. Vérifier l’historique des migrations du projet cible et comparer le schéma au résultat des tests locaux avant toute migration distante.
+3. Confirmer la connexion Auth de `mareejersey@gmail.com`; la migration ajoute alors cet identifiant vérifié à l’accès administrateur. Le rôle métier du profil reste distinct.
+4. Configurer SMTP, Resend et les paramètres e-mail dans leurs gestionnaires de secrets, sans copier de secrets dans Git ou le chat.
+5. Valider les informations légales, la politique de confidentialité, le statut GST et les règles de vente applicables à Jersey.
+6. Vérifier le lien Revolut et les modalités d’un paiement manuel; le clic sur le lien ne confirme pas un règlement.
 
-Le navigateur utilise uniquement l'URL du projet et la clé publishable. La clé `service_role` ne doit jamais être placée dans le code client, dans les variables `VITE_*` ou dans Git.
+Le propriétaire a autorisé la préparation du lancement. Le workflow vérifie que les indicateurs sont explicitement attestés, que les variables nécessaires existent et que la référence Supabase concorde avec l’URL configurée. Il ne prouve pas lui-même que les contrôles métier et externes ci-dessus sont satisfaits.
 
-Variables optionnelles :
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_PUBLISHABLE_KEY`
+## Suivi
 
-Avant d'inviter des utilisateurs, configurer dans Supabase Auth :
-- Site URL et URL de redirection autorisées pour le domaine de prévisualisation puis le domaine final.
-- Confirmation d'e-mail, réinitialisation du mot de passe et SMTP fiable.
-- Attribution des rôles pêcheur et administrateur via un processus de confiance, jamais par un champ libre contrôlé par l'utilisateur.
-
-La notification des demandes de vérification nécessite les secrets Edge Function suivants :
-- `RESEND_API_KEY`
-- `MAREE_FROM_EMAIL`
-- `MAREE_ADMIN_EMAIL` (destinataire d'administration choisi par le propriétaire)
-- `MAREE_APP_URL` (origine HTTPS exacte de l'aperçu ou du domaine actif)
-
-Aucun destinataire ni domaine de prévisualisation de secours n'est codé en dur. Tant que ces secrets ne sont pas configurés, la demande reste enregistrée mais l'e-mail n'est pas envoyé. Ne jamais exposer de secret Resend dans le frontend ou dans Git.
-
-## Déploiement
-
-Le déploiement Cloudflare n'est pas effectué automatiquement. Créer d'abord une prévisualisation de la branche, vérifier les routes et les parcours sur mobile/ordinateur, puis faire approuver le résultat. La production ne doit être déployée qu'après approbation explicite du propriétaire.
-
-## État du projet et limites connues
-
-- Le travail actuel est isolé sur `feature/supabase-shared-data-v2` et la PR #2 est maintenue en brouillon.
-- La version `main` n'a pas été fusionnée ni remplacée.
-- Le test inter-comptes pêcheur → restaurant → pêcheur reste à effectuer.
-- Les migrations plus récentes de la branche (facturation mensuelle, refus et annulation, QR étendu) ne sont pas encore appliquées à la base Supabase connectée.
-- Les données réelles de catalogue et de commandes doivent être confirmées ; ne pas présenter les données de démonstration comme des ventes ou disponibilités réelles.
-- Le tableau de bord sombre et la navigation mobile sont implémentés; la revue visuelle sur appareils réels reste à effectuer.
-- Aucun paiement en ligne n’est activé. Notifications e-mail, conformité locale, tests opérationnels de traçabilité et conditions de livraison doivent être finalisés avant un lancement commercial.
-
-Voir [roadmap.md](./roadmap.md) pour la liste détaillée, les blocages et les critères de mise en production.
+- [PLAN.md](./PLAN.md) — audit et feuille de route.
+- [STATUS.md](./STATUS.md) — statut et preuves.
+- [QUESTIONS.md](./QUESTIONS.md) — informations de propriétaire à fournir.
