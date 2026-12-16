@@ -59,7 +59,7 @@ Le Worker public sert encore une ancienne page de démonstration. Il doit être 
 
 Le 16 décembre 2026, les 16 migrations locales absentes ont été appliquées au projet Supabase officiel par une transaction via l’API de migrations. Les versions historiques originales ont été conservées dans `supabase_migrations.schema_migrations`. Le dépôt inclut un marqueur local no-op pour la version d’exécution générée par l’API. La migration `fisher_cancellation_indemnity_fk_indexes` a ensuite été appliquée; ses deux index ont été contrôlés valides et prêts. Son entrée générée par l’API est conservée par un deuxième marqueur no-op. L’historique distant compte maintenant 63 versions.
 
-Supabase Auth utilise maintenant l’adresse du Worker comme URL principale et comme unique URL de retour autorisée. Google et la confirmation e-mail sont activés. L’inscription réelle, le MFA admin et la réception des e-mails doivent encore être vérifiés avec les comptes du propriétaire.
+Supabase Auth utilise maintenant l’adresse du Worker comme URL principale et comme unique URL de retour autorisée. Google et la confirmation e-mail sont activés. Le SMTP personnalisé est désactivé et Supabase utilise son expéditeur par défaut; l’inscription réelle, le MFA admin et la réception des e-mails doivent encore être vérifiés avec les comptes du propriétaire.
 
 Avant le déploiement, terminer le compte admin et son MFA, les informations juridiques et de confidentialité, le statut GST, les conditions calendaires de l’abonnement, la configuration des e-mails et la vérification du lien Revolut. Ne marquez les indicateurs `MAREE_*_READY` du workflow que lorsque chaque point a été vérifié. Les variables et secrets de production doivent rester dans l’environnement GitHub `production`.
 
