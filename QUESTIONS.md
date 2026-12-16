@@ -1,23 +1,24 @@
-# Informations à fournir avant le lancement réel — Marée Jersey
+# Informations à valider pour Marée Jersey
 
-Les corrections de code et les tests locaux avancent sans attendre les informations ci-dessous. Elles ne doivent pas être devinées.
-
-| Sujet | Connu | À fournir/vérifier avant service réel |
-| --- | --- | --- |
-| Domaine | Achat prévu mardi 8 décembre 2026 | Nom exact; ensuite configurer DNS, URL de production, OAuth Google/Supabase et URL de retour. |
-| Compte administrateur | `mareejersey@gmail.com` est l’adresse désignée; une migration attribue l’accès admin après confirmation Auth de cette adresse | Vérifier que cette adresse se connecte bien au compte voulu. Réconcilier le grant historique codé par UUID et confirmer si d’autres administrateurs doivent être conservés. |
-| Paiement abonnement Marée | Lien Revolut Pro fourni : `http://revolut.me/alexanmbso`; tarif discuté : 19,99 £ par mois; le relevé mensuel regroupe aussi les frais de commande applicables | Vérifier que le lien exact est la cible Revolut attendue et qu’il permet de saisir le total variable du relevé. Le paiement reste externe et manuel; le retour/clic ne confirme rien automatiquement. |
-| Factures pêcheur–restaurant | Les entreprises s’envoient leurs factures aux adresses déclarées dans leurs comptes | Valider le texte de brouillon et le modèle de facture attendu; l’application ouvre le courriel, l’entreprise joint la facture et l’envoie elle-même. |
-| Approbation pêcheur | Le rôle professionnel est accordé par un admin de confiance | Définir les personnes habilitées à contrôler les justificatifs et les critères métier. |
-| Notifications d’e-mail | Les fonctions serveur ont besoin d’un fournisseur et de paramètres d’expédition | Choisir expéditeur, adresse de retour et destinataire des alertes; saisir les secrets uniquement dans les gestionnaires officiels, jamais dans le dépôt ou la conversation. |
-| Informations légales | Les renseignements visibles dans l’ancienne version n’étaient pas vérifiés par le propriétaire | Fournir l’identité commerciale, la forme, l’adresse professionnelle, les coordonnées et numéros applicables, ainsi que la politique de confidentialité/conservation et le statut GST Jersey validés. |
-| Office d’agents Gmail/factures | Demandé pour après la finition et la mise en service de l’application | Cadrer les accès autorisés et la validation humaine avant envoi d’e-mails ou rapprochement/enregistrement comptable. |
+Les valeurs manquantes ci-dessous ne doivent pas être inventées. L’achat du domaine est explicitement reporté par le propriétaire.
 
 ## Décisions déjà prises
 
-- Le produit livré est le service réel : aucune preview, démo de comptes, fausse annonce ou QR de démonstration dans l’interface.
-- Les fixtures synthétiques sont acceptées seulement dans les tests isolés.
-- Les paiements entre restaurants et pêcheurs restent hors plateforme et passent par leurs factures échangées par e-mail.
-- L’abonnement Marée est de 19,99 £ par mois; le lien Revolut Pro fourni sert au paiement manuel du relevé mensuel, incluant les frais de commande applicables.
-- Le paiement Revolut est déclaré puis vérifié manuellement; aucun clic ou retour navigateur ne marque un paiement comme reçu.
-- Aucun secret, message Gmail ou projet Supabase distant ne doit être consulté pendant la revue locale.
+- Les pêcheurs et restaurants se transmettent leurs factures produits par e-mail. Marée ouvre un brouillon que l’entreprise complète et envoie elle-même.
+- Le prix annoncé de l’abonnement Marée est de 19,99 £ par mois.
+- Le paiement de Marée passe provisoirement par Revolut à l’adresse `https://revolut.me/alexanmbso`. Il reste externe et sa confirmation est manuelle.
+- Le domaine personnalisé sera acheté plus tard. L’adresse `workers.dev` sert de point d’accès public provisoire.
+
+## À terminer avec le propriétaire
+
+- Compte admin : l’adresse `mareejersey@gmail.com` est désignée. Aucun compte Auth confirmé n’existe actuellement. L’inscription doit être faite sur [la page de connexion](https://maree-jersey.alexozo44760.workers.dev/connexion), puis l’adresse confirmée et le MFA activé. La migration accorde l’accès admin à cette adresse après confirmation.
+- Conditions de l’abonnement : le code traite le prix comme un mois civil complet sans prorata, avec résiliation en fin de mois et frais de commande en plus. Confirmer ces modalités avant de les présenter comme des conditions acceptées.
+- Cadre légal : fournir l’identité juridique et l’adresse de l’exploitant, les coordonnées de contact, le responsable du traitement et les règles de conservation des données. Les conditions contractuelles et la politique de confidentialité doivent être finalisées.
+- Fiscalité : confirmer le statut GST de Jersey et le rôle réel de Marée dans la vente, la facturation et l’encaissement. L’application ne calcule pas la GST automatiquement.
+- E-mails : choisir l’expéditeur et le service de livraison des e-mails Auth et des alertes, puis vérifier leur réception. Les valeurs secrètes doivent être saisies directement dans les gestionnaires officiels.
+- Revolut : confirmer que le lien ouvre le bon compte et permet de régler le total variable du relevé. Aucun paiement d’essai n’a été effectué.
+- Comptes pêcheur : définir qui vérifie les justificatifs professionnels et selon quels critères.
+
+## Paiements et factures
+
+Les paiements pêcheur–restaurant restent directs entre les entreprises. L’application ne recueille pas ces paiements et ne produit pas de facture fiscale. Le paiement de l’abonnement et des frais Marée est externe à l’application et doit être rapproché manuellement.
