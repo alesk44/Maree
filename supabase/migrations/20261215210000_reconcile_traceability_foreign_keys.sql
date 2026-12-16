@@ -24,7 +24,7 @@ begin
         and a.attname=spec.column_name and not a.attisdropped;
     select a.attnum into target_att from pg_attribute a
       where a.attrelid=target_rel and a.attname=spec.target_column and not a.attisdropped;
-    select k.confrelid,k.conkey,k.confkey,k.confdeltype,k.confupdtype,k.confmatchtype,k.condeferrable
+    select k.confrelid,k.conkey,k.confkey,k.confdeltype,k.confupdtype,k.confmatchtype,k.condeferrable,k.convalidated
       into existing from pg_constraint k
       where k.conrelid=to_regclass(format('public.%I', spec.table_name))
         and k.conname=spec.constraint_name and k.contype='f';
@@ -40,17 +40,32 @@ begin
       execute format('alter table public.%I add constraint %I foreign key (%I) references %I.%I(%I) on delete restrict not valid',
         spec.table_name,spec.constraint_name,spec.column_name,spec.target_schema,spec.target_table,spec.target_column);
       execute format('alter table public.%I validate constraint %I', spec.table_name, spec.constraint_name);
+    elsif not existing.convalidated then
+      execute format('alter table public.%I validate constraint %I', spec.table_name, spec.constraint_name);
     end if;
   end loop;
 
   -- The hosted project used a different name for the same HTTPS check.
+  -- Compare its normalized expression before changing the constraint name.
   if exists (select 1 from pg_constraint where conrelid='public.catch_traceability_codes'::regclass
-      and conname='catch_traceability_codes_https_only' and contype='c' and convalidated
-      and position('https://' in pg_get_constraintdef(oid)) > 0)
-     and not exists (select 1 from pg_constraint where conrelid='public.catch_traceability_codes'::regclass
-      and conname='catch_traceability_codes_source_url_check') then
+      and conname='catch_traceability_codes_https_only' and contype='c') then
+    if not exists (select 1 from pg_constraint where conrelid='public.catch_traceability_codes'::regclass
+        and conname='catch_traceability_codes_https_only' and contype='c' and convalidated
+        and regexp_replace(lower(pg_get_constraintdef(oid)), '[[:space:]]|[()]|::text', '', 'g')
+            = $expected$checksource_urlisnullorsource_url~*'^https://[^[:space:]]+$'$expected$) then
+      raise exception 'Unexpected HTTPS source constraint definition';
+    end if;
+    if exists (select 1 from pg_constraint where conrelid='public.catch_traceability_codes'::regclass
+        and conname='catch_traceability_codes_source_url_check') then
+      raise exception 'Both hosted and canonical HTTPS source constraint names exist';
+    end if;
     alter table public.catch_traceability_codes rename constraint catch_traceability_codes_https_only
       to catch_traceability_codes_source_url_check;
+  elsif not exists (select 1 from pg_constraint where conrelid='public.catch_traceability_codes'::regclass
+      and conname='catch_traceability_codes_source_url_check' and contype='c' and convalidated
+      and regexp_replace(lower(pg_get_constraintdef(oid)), '[[:space:]]|[()]|::text', '', 'g')
+          = $expected$checksource_urlisnullorsource_url~*'^https://[^[:space:]]+$'$expected$) then
+    raise exception 'Canonical HTTPS source constraint is missing or has an unexpected definition';
   end if;
 end;
 $migration$;
