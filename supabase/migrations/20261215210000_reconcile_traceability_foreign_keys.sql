@@ -52,7 +52,7 @@ begin
     if not exists (select 1 from pg_constraint where conrelid='public.catch_traceability_codes'::regclass
         and conname='catch_traceability_codes_https_only' and contype='c' and convalidated
         and regexp_replace(lower(pg_get_constraintdef(oid)), '[[:space:]]|[()]|::text', '', 'g')
-            = $expected$checksource_urlisnullorsource_url~*'^https://[^[:space:]]+$'$expected$) then
+            = 'checksource_urlisnullorsource_url~*''^https://[^[:space:]]+$''') then
       raise exception 'Unexpected HTTPS source constraint definition';
     end if;
     if exists (select 1 from pg_constraint where conrelid='public.catch_traceability_codes'::regclass
@@ -64,7 +64,7 @@ begin
   elsif not exists (select 1 from pg_constraint where conrelid='public.catch_traceability_codes'::regclass
       and conname='catch_traceability_codes_source_url_check' and contype='c' and convalidated
       and regexp_replace(lower(pg_get_constraintdef(oid)), '[[:space:]]|[()]|::text', '', 'g')
-          = $expected$checksource_urlisnullorsource_url~*'^https://[^[:space:]]+$'$expected$) then
+          = 'checksource_urlisnullorsource_url~*''^https://[^[:space:]]+$''') then
     raise exception 'Canonical HTTPS source constraint is missing or has an unexpected definition';
   end if;
 end;
