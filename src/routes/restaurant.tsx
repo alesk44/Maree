@@ -358,7 +358,7 @@ function Restaurant() {
             <p>{t("Frais de livraison")} ({(deliveryFeeRate*100).toFixed(2)} %) : <strong>{gbp(estimatedDeliveryFee)}</strong> · {t("Payeur")} : <strong>{t(deliveryFeePayer==='buyer'?'Restaurant':'Pêcheur')}</strong></p>
             <p>{t("Pourboire intégral au pêcheur")} : <strong>{gbp(tipAmount)}</strong></p>
             <p>{t("Total estimé pour le restaurant")} : <strong>{gbp(estimatedTotal)}</strong></p>
-            <p className="text-xs text-muted-foreground">{t("Le montant produits et le pourboire reviennent intégralement au pêcheur. Le pourboire n'est pas soumis à commission. La commission de {commissionRate} % revient à Marée pour chaque achat ; les frais de livraison de {deliveryRate} % sont appliqués uniquement en livraison. GST non ajouté.",{commissionRate:(mareeFeeRate*100).toFixed(2),deliveryRate:(deliveryFeeRate*100).toFixed(2)})}</p>
+            <p className="text-xs text-muted-foreground">{t("Le montant produits et le pourboire reviennent intégralement au pêcheur. Le pourboire n'est pas soumis à commission. La commission de {commissionRate} % revient à Marée pour chaque achat. Les frais de livraison de {deliveryRate} % sont appliqués uniquement en livraison. Le traitement GST reste à confirmer. Cette estimation ne calcule aucun montant GST.",{commissionRate:(mareeFeeRate*100).toFixed(2),deliveryRate:(deliveryFeeRate*100).toFixed(2)})}</p>
             <p className="text-muted-foreground">{fishers.find((f) => f.id === sel.fisherId)?.boat} · {t(mode)}</p>
           </div>}
           <button className="btn" disabled={!signedIn}>{t("Envoyer la réservation")}</button>

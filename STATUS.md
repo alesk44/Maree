@@ -1,36 +1,27 @@
 # Statut de préparation — Marée Jersey
 
-Mise à jour : 13 décembre 2026. Branche `codex/maree-completion-20261201`, rebasée sur `origin/main`; PR brouillon [#27](https://github.com/alesk44/Maree/pull/27). `supabase/.temp/` reste non lu et hors Git.
+Mise à jour le 16 décembre 2026.
 
-## État des blocs
+## État vérifié
 
-| Tâche | Responsable | Statut | Preuve / limite |
-| --- | --- | --- | --- |
-| Audit du dépôt, Docker et stack local | Orchestrateur | Validé | Docker 29.10.1; stack isolé `maree-local-supabase-20261201`; services principaux sains, Vector redémarre; autres stacks/volumes préservés |
-| Migration locale AAL2 / facturation | Auteur SQL + orchestrateur | CI fraîche réussie | `160000` et première version de `160001` appliquées à `127.0.0.1:55422`; source finale de `160001` validée par les workflows CI frais |
-| Contrats SQL/RLS | Auteur SQL + relecteur indépendant | Validé par CI fraîche | Ancienne version locale : 15/508 PASS; sources actuelles : 15 fichiers / 514 assertions; workflow migration et Database Contract PASS sur `2b28f70` |
-| MFA/TOTP de l’espace admin | Auteur frontend + relecteur indépendant | Validé localement | Contenu masqué jusqu’à AAL2; scénarios de refus, réussite et retry testés |
-| Confirmation de compte par e-mail | Auteur frontend/Edge + relecteur | Validé par tests locaux, exécution Edge non vérifiée | Token hex 64 caractères, action explicite, JWT utilisateur, AAL2; tests UI; Deno absent, aucun test réel de fonction |
-| Traitement des erreurs et Realtime admin | Auteur frontend + relecteur | Validé par revue et tests de projet | Échecs réseau capturés; données financières périmées vidées en cas d’échec; changements de session invalidant les chargements précédents |
-| Lint / TypeScript / Vitest / build | Orchestrateur + relecteurs | Validé localement | Lint PASS; tsc PASS; Vitest 9 fichiers / 41 tests PASS; build Workers PASS avec avertissements non bloquants |
-| Projet Supabase officiel | Orchestrateur | Lecture seule, sain | `ACTIVE_HEALTHY`; statut, historique, métadonnées et agrégats booléens/comptages seulement; aucune ligne individuelle, clé ou secret consulté |
-| Réconciliation du schéma distant | Orchestrateur | Bloquant migration distante | Historique jusqu’à `20261103220545`; 14 migrations locales manquantes; deux tables et trois colonnes locales absentes côté distant |
-| Recette Google OAuth, SMTP, compte admin et Revolut | Propriétaire + orchestrateur | Non vérifiée | Compte Auth propriétaire absent/non confirmé; ancienne identité admin allowlistée sans MFA vérifié; aucun e-mail ou paiement réel testé |
-| Domaine et informations juridiques | Propriétaire | À fournir | Domaine, entité/adresse, politique de confidentialité, conditions et statut GST non confirmés |
-| Publication / PR | Orchestrateur | Branche publiée; CI verte | PR #27 brouillon; cinq workflows PASS sur `2b28f70` |
-| Merge / déploiement | Orchestrateur | Non effectué | PR brouillon; aucun merge ni déploiement |
-| Migration distante / déploiement public | Orchestrateur | Non effectué | Aucun changement distant ni déploiement dans cette session |
-| Office Gmail et factures | Après mise en service | Planifié | Processus à cadrer; toute émission/validation reste supervisée par une personne |
+| Bloc | Statut | Preuve et limite |
+| --- | --- | --- |
+| Code et fusions | Validé | PR #27 et PR #28 fusionnées sur main. La fusion #28 est `55dc4c06dc239f39bd412fd8c0124f721f70b44c`. |
+| CI et contrats SQL | Validé | Cinq workflows verts sur la PR #28. Les suites SQL ont passé 16 fichiers et 522 assertions en environnement isolé. Cela ne remplace pas les essais avec de vrais comptes. |
+| Migrations Supabase | Validé | 45 versions étaient présentes avant l’opération. Les 16 migrations manquantes ont été appliquées en une transaction via l’API officielle. Les versions d’origine ont été inscrites dans l’historique avec la transaction. La version générée par l’API est conservée par le marqueur `20261216085535_maree_pending_16_bundle_20261216.sql`. La migration d’index `fisher_cancellation_indemnity_fk_indexes` a ensuite été appliquée via l’API officielle sous la version générée `20261216170255`. L’entrée d’origine `20261216120000` a été ajoutée à l’historique sans réexécuter le DDL; les deux index ont été relus et sont valides et prêts. Le marqueur `20261216170255_fisher_cancellation_indemnity_fk_indexes.sql` conserve l’entrée générée. L’historique distant compte maintenant 64 versions, alignées avec les 64 fichiers locaux. |
+| Schéma de traçabilité | Validé | Les cinq clés étrangères vérifiées sont `RESTRICT` et validées. Le contrôle HTTPS canonique est présent. RLS reste activé sur les tables de traçabilité. Les contrôles après migration portaient sur les contraintes, le contrôle HTTPS et RLS. Des suppressions ciblées figurent dans le SQL, certaines uniquement dans des fonctions appelées à l’exécution; aucun inventaire complet des suppressions effectivement exécutées n’a été établi. |
+| URL Auth de production | Validé | L’URL principale et l’unique retour autorisé pointent vers le Worker `maree-jersey`. Google, les inscriptions e-mail et la confirmation e-mail sont activés. Aucun parcours OAuth complet n’a encore été testé. |
+| Worker public | À redéployer | `https://maree-jersey.alexozo44760.workers.dev` répond, mais sert encore l’ancienne page de démonstration. Le code actuel de main contient l’espace admin protégé. Le workflow de publication doit être lancé après les vérifications restantes. |
+| Compte administrateur | À terminer | `mareejersey@gmail.com` est l’adresse désignée. Aucun utilisateur Auth confirmé n’existe encore pour cette adresse et aucun facteur MFA n’est vérifié. |
+| Protection mots de passe compromis | À renforcer | Le panneau Supabase affiche le contrôle désactivé. Le projet est sur le plan Free; aucune mise à niveau ni changement de réglage n’a été effectué. |
+| E-mails automatiques | Bloquant pour les inscriptions e-mail externes | SMTP personnalisé désactivé. Le service par défaut n’envoie qu’aux adresses membres de l’équipe, est fortement limité et n’est pas destiné à la production; aucun e-mail Auth/alerte n’a été reçu en recette. Les factures s’ouvrent comme brouillons `mailto:`. |
+| Conditions commerciales et fiscales | À valider | Le prix de 19,99 £ par mois est enregistré. Le traitement GST, les conditions calendaires de l’abonnement, l’identité juridique et la politique de confidentialité restent à confirmer. |
+| Domaine personnalisé | En attente | L’achat est reporté à la demande du propriétaire. Le Worker `workers.dev` reste l’adresse publique jusqu’à l’achat du domaine. |
 
-## Vérifications effectuées
+## Suite de travail
 
-- `npm run lint` : réussite.
-- `node node_modules/typescript/bin/tsc --noEmit` : réussite.
-- `npm test` avec URL Supabase locale fictive et clé publique fictive (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`) : 9 fichiers, 41 tests Vitest réussis; le test de routage ne lance aucune requête réseau. Sans ces variables requises par `src/lib/supabase.ts`, un lancement nu échoue avant le test de routage.
-- `npm run build` : bundle client, SSR et module Cloudflare Workers générés; avertissements Vite/Wrangler non bloquants.
-- `npm exec --yes --package=supabase@3.4.0 -- supabase test db` : 15 fichiers, 508 assertions PASS sur `127.0.0.1:55422` avant les six assertions bootstrap finales. La suite source finale (15 fichiers / 514 assertions prévues) passe les workflows Supabase migration tests et Database Contract en CI fraîche sur `2b28f70`.
-- Les agents spécialisés auteur/relecteur SQL et frontend ont fini leur revue. Deno et une recette navigateur authentifiée ne sont pas disponibles/vérifiés.
-
-## Décision actuelle
-
-Le candidat est validé en local pour compilation et tests UI; la révision SQL finale passe la CI fraîche (cinq workflows verts sur `2b28f70`). Il n’est pas prêt pour ouverture publique : migrations désynchronisées, compte propriétaire à créer/confirmer, MFA, domaine et intégrations externes non validés. Aucun secret n’a été consulté; aucun reset, merge, migration distante ou déploiement n’a été fait.
+1. Faire créer et confirmer le compte admin, puis activer son MFA.
+2. Valider les informations juridiques, la confidentialité, la conservation des données, le statut GST et les conditions exactes de l’abonnement.
+3. Configurer puis tester la livraison Auth et notifications avec un expéditeur réel.
+4. Vérifier le lien Revolut et son usage pour le relevé variable, sans effectuer de paiement d’essai.
+5. Lancer le workflow manuel de production depuis main, puis vérifier l’accueil, les inscriptions, les espaces pêcheur et restaurant, et l’accès admin.

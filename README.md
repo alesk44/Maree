@@ -53,21 +53,20 @@ Les migrations et contrats SQL sont dans `supabase/migrations/` et `supabase/tes
 
 ## Mise en production
 
-Le seul chemin de déploiement documenté est le workflow manuel `.github/workflows/deploy-cloudflare.yml`, limité à `main` et au Worker `maree-jersey`. Il vérifie les indicateurs de préparation et variables techniques, exécute les tests Vitest puis le build avant `wrangler deploy`. Il ne joue pas les migrations SQL et ne peut pas vérifier lui-même le domaine, l’OAuth, le courrier, le cadre légal ni l’historique du projet Supabase. `npm run deploy` n’est volontairement pas exposé. Les indicateurs `MAREE_*_READY` sont des attestations manuelles, pas des preuves automatiques; les règles de protection GitHub pour l’environnement `production` doivent être configurées et vérifiées dans les paramètres du dépôt avant tout lancement.
+Le Worker Cloudflare est nommé `maree-jersey` et l’adresse publique actuelle est [maree-jersey.alexozo44760.workers.dev](https://maree-jersey.alexozo44760.workers.dev). L’achat du domaine personnalisé est reporté.
 
-Avant d’ouvrir le service :
+Le Worker public sert encore une ancienne page de démonstration. Il doit être redéployé depuis `main` pour publier l’espace admin protégé présent dans le dépôt. Le workflow `.github/workflows/deploy-cloudflare.yml` est manuel, limité à `main` et déploie le Worker après ses contrôles, tests et build. Il ne lance pas de migrations SQL. Le contrôle `MAREE_DOMAIN_READY` confirme l’URL publique `workers.dev` et son callback Supabase; il n’exige pas l’achat du domaine personnalisé.
 
-1. Acheter et configurer le domaine; autoriser l’origine et le callback Google dans Supabase Auth.
-2. Vérifier l’historique des migrations du projet cible et comparer le schéma au résultat des tests locaux avant toute migration distante.
-3. Confirmer la connexion Auth de `mareejersey@gmail.com`; la migration ajoute alors cet identifiant vérifié à l’accès administrateur. Le rôle métier du profil reste distinct.
-4. Configurer SMTP, Resend et les paramètres e-mail dans leurs gestionnaires de secrets, sans copier de secrets dans Git ou le chat.
-5. Valider les informations légales, la politique de confidentialité, le statut GST et les règles de vente applicables à Jersey.
-6. Vérifier le lien Revolut et les modalités d’un paiement manuel; le clic sur le lien ne confirme pas un règlement.
+Le 16 décembre 2026, les 16 migrations locales absentes ont été appliquées au projet Supabase officiel par une transaction via l’API de migrations. Les versions historiques originales ont été conservées dans `supabase_migrations.schema_migrations`. Le dépôt inclut un marqueur local no-op pour la version d’exécution générée par l’API. La migration `fisher_cancellation_indemnity_fk_indexes` a ensuite été appliquée; ses deux index ont été contrôlés valides et prêts. La version d’origine `20261216120000` et la version générée par l’API `20261216170255` sont inscrites dans l’historique. Le marqueur local conserve la seconde entrée. Le dépôt et l’historique distant comptent maintenant 64 migrations.
 
-Le propriétaire a autorisé la préparation du lancement. Le workflow vérifie que les indicateurs sont explicitement attestés, que les variables nécessaires existent et que la référence Supabase concorde avec l’URL configurée. Il ne prouve pas lui-même que les contrôles métier et externes ci-dessus sont satisfaits.
+Supabase Auth utilise maintenant l’adresse du Worker comme URL principale et comme unique URL de retour autorisée. Google et la confirmation e-mail sont activés. Le SMTP personnalisé est désactivé et Supabase utilise son expéditeur par défaut, limité aux membres de l’équipe et non destiné à la production ([documentation SMTP Supabase](https://supabase.com/docs/guides/auth/auth-smtp)). L’inscription réelle, le MFA admin et la réception des e-mails doivent encore être vérifiés avec les comptes du propriétaire.
+
+Avant le déploiement, terminer le compte admin et son MFA, les informations juridiques et de confidentialité, le statut GST, les conditions calendaires de l’abonnement, la configuration des e-mails et la vérification du lien Revolut. Ne marquez les indicateurs `MAREE_*_READY` du workflow que lorsque chaque point a été vérifié. Les variables et secrets de production doivent rester dans l’environnement GitHub `production`.
+
+Après validation, lancer `Deploy Marée Jersey to production` depuis l’onglet Actions de GitHub sur `main`. Vérifier ensuite l’accueil, l’inscription Google et e-mail, les parcours de réservation, les factures par e-mail, la traçabilité et le refus d’accès admin sans compte autorisé avec MFA.
 
 ## Suivi
 
-- [PLAN.md](./PLAN.md) — audit et feuille de route.
-- [STATUS.md](./STATUS.md) — statut et preuves.
-- [QUESTIONS.md](./QUESTIONS.md) — informations de propriétaire à fournir.
+- [STATUS.md](./STATUS.md) décrit l’état observé et les preuves.
+- [QUESTIONS.md](./QUESTIONS.md) liste les informations du propriétaire à confirmer.
+

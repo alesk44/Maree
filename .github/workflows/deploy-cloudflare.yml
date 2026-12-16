@@ -19,6 +19,7 @@ jobs:
       - name: Check production configuration
         env:
           MAREE_RELEASE_READY: ${{ vars.MAREE_RELEASE_READY }}
+          # Confirms the current workers.dev public URL and its Supabase Auth callback. A custom domain is optional.
           MAREE_DOMAIN_READY: ${{ vars.MAREE_DOMAIN_READY }}
           MAREE_AUTH_READY: ${{ vars.MAREE_AUTH_READY }}
           MAREE_EMAIL_READY: ${{ vars.MAREE_EMAIL_READY }}
@@ -34,7 +35,7 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
         run: |
           test "$MAREE_RELEASE_READY" = "true" || (echo "Production release configuration is not marked ready" && exit 1)
-          test "$MAREE_DOMAIN_READY" = "true" || (echo "Production domain and callback URLs are not confirmed" && exit 1)
+          test "$MAREE_DOMAIN_READY" = "true" || (echo "Production public URL (workers.dev is accepted) and Supabase callback URLs are not confirmed" && exit 1)
           test "$MAREE_AUTH_READY" = "true" || (echo "Production authentication is not verified" && exit 1)
           test "$MAREE_EMAIL_READY" = "true" || (echo "Production email delivery is not verified" && exit 1)
           test "$MAREE_LEGAL_READY" = "true" || (echo "Production legal and privacy information is not validated" && exit 1)
