@@ -55,7 +55,7 @@ Les migrations et contrats SQL sont dans `supabase/migrations/` et `supabase/tes
 
 Le Worker Cloudflare est nommé `maree-jersey` et l’adresse publique actuelle est [maree-jersey.alexozo44760.workers.dev](https://maree-jersey.alexozo44760.workers.dev). L’achat du domaine personnalisé est reporté.
 
-Le Worker public sert encore une ancienne page de démonstration. Il doit être redéployé depuis `main` pour publier l’espace admin protégé présent dans le dépôt. Le workflow `.github/workflows/deploy-cloudflare.yml` est manuel, limité à `main` et déploie le Worker après ses contrôles, tests et build. Il ne lance pas de migrations SQL.
+Le Worker public sert encore une ancienne page de démonstration. Il doit être redéployé depuis `main` pour publier l’espace admin protégé présent dans le dépôt. Le workflow `.github/workflows/deploy-cloudflare.yml` est manuel, limité à `main` et déploie le Worker après ses contrôles, tests et build. Il ne lance pas de migrations SQL. Le contrôle `MAREE_DOMAIN_READY` confirme l’URL publique `workers.dev` et son callback Supabase; il n’exige pas l’achat du domaine personnalisé.
 
 Le 16 décembre 2026, les 16 migrations locales absentes ont été appliquées au projet Supabase officiel par une transaction via l’API de migrations. Les versions historiques originales ont été conservées dans `supabase_migrations.schema_migrations`. Le dépôt inclut un marqueur local no-op pour la version d’exécution générée par l’API. Le schéma distant a été contrôlé après application.
 
