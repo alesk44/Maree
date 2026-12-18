@@ -5,6 +5,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
 import { buildProductInvoiceMailto } from "@/lib/invoice-email";
 import { createSharedCatch, fetchOrderInvoiceContact, fetchMyOrders, fetchMyMonthlyInvoices, confirmFisherInvoicePaid, markFisherOrderPaid, getMyCatchTraceabilityToken, revokeMyCatchTraceabilityToken, updateMyCatch, updateMyOrderStatus, useSharedMarket, type SharedOrderRow, type SharedMonthlyInvoiceRow } from "@/lib/shared-market";
+import { downloadSvgFromElement } from "@/lib/download-svg";
 import { supabase } from "@/lib/supabase";
 import { Empty, OrderSteps, PageHeader, StatusPill } from "@/components/ui-bits";
 import type { Status } from "@/lib/store";
@@ -213,6 +214,15 @@ function FisherSpace() {
     } catch {
       toast.error(t("Impossible de copier le lien."));
     }
+  };
+
+  const downloadTraceabilityQr = (catchId:string) => {
+    const downloaded = downloadSvgFromElement(
+      `traceability-qr-${catchId}`,
+      `maree-tracabilite-${catchId}.svg`,
+    );
+    if (downloaded) toast.success(t("QR téléchargé."));
+    else toast.error(t("Impossible de télécharger le QR."));
   };
 
   const openProductInvoiceDraft = async (orderId:string) => {
