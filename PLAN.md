@@ -1,27 +1,27 @@
 # Plan de préparation commerciale — Marée Jersey
 
-Mise à jour : 18 décembre 2026. Source : dépôt GitHub `alesk44/Maree`, branche `main`, commit `5bfcf8555a1f9f288fee3cf2d71d39aa0fd574eb`, plus contrôles locaux et Cloudflare explicités ci-dessous. Ce plan ne prétend pas que l’application est prête à vendre ni qu’un déploiement a eu lieu.
+Mise à jour : 18 décembre 2026. Source : dépôt GitHub `alesk44/Maree`, branche `main`, commit de fusion `cd74dceb357ccd1cb2a461c30f6f0dfc3e821945`, plus contrôles locaux et Cloudflare explicités ci-dessous. Ce plan ne prétend pas que l’application est prête à vendre ni qu’un déploiement a eu lieu.
 
 ## État actuel observé
 
 - Le produit contient les parcours de comptes e-mail/Google, demande de vérification pêcheur, catalogue, réservation, suivi, QR public, brouillons de facture par e-mail, déclaration Revolut manuelle et administration protégée par MFA.
 - Le correctif Google `prompt=select_account` est fusionné dans PR #31 et les contrôles CI du commit de fusion sont verts. Le sélecteur de comptes n’a pas été démontré dans le parcours navigateur réel; le test du dépôt porte sur la construction de la requête.
-- Le QR de traçabilité s’affiche et son lien se copie. La branche de préparation ajoute un téléchargement du QR en SVG avec test unitaire; CI et scan/impression réelle sont en attente. Le fichier contient le QR uniquement, pas une fiche complète de lot.
+- Le QR de traçabilité s’affiche et son lien se copie. Le téléchargement SVG et son test unitaire sont fusionnés dans PR #32; les contrôles CI sont verts. L’impression et le scan téléphone restent à vérifier. Le fichier contient le QR uniquement, pas une fiche complète de lot.
 - Les entreprises se transmettent leurs factures par leurs propres e-mails; Marée ouvre seulement un brouillon. Marée ne produit pas de facture PDF et ne trace pas son envoi.
 - Le lien Revolut reste externe, au montant variable réglé manuellement; l’admin fait le rapprochement.
 - L’espace admin demande AAL2/TOTP. L’adresse propriétaire choisie est `mareejersey@gmail.com`; le dernier statut indique que le compte confirmé et le MFA ne sont pas encore configurés.
-- Le workflow #338 a échoué sur le premier contrôle de mise en service avant tests/build/déploiement. La dernière version en ligne n’a pas été remplacée.
+- PR #32 est fusionnée dans `main` (`cd74dceb`). Le workflow de production #339 a échoué au premier contrôle `Check production configuration`; checkout, tests, build et déploiement ont été ignorés. Aucun déploiement n’a eu lieu et la version publique n’a pas été mise à jour.
 - Avec l’accord du propriétaire, Cloudflare `Disable builds` est activé; le dépôt reste connecté mais les publications Cloudflare directes depuis `main` sont suspendues. Aucun secret n’a été lu. Aucune variable/secrète de build Cloudflare n’était configurée.
-- Localement, Docker CLI 29.10.1 est présent, mais le contrôle de Docker/WSL a renvoyé un refus d’accès. Bun et Supabase CLI ne sont pas dans le PATH. Aucun test local n’a été exécuté ce tour.
+- Docker Desktop affiche « Engine running ». Dans le stack `maree-local-supabase-20261201`, l’Edge Runtime apparaît actif et Vector retombe à l’état arrêté après ses tentatives de démarrage. Les connexions TCP Windows vers 55421 (API), 55422 (PostgreSQL), 55423 (Studio) et 55425 (Mailpit) ont toutes échoué. Le moteur a automatiquement relancé certains groupes Compose préexistants. Les 12 volumes affichés sont « In use ». Aucun conteneur ni volume n’a été supprimé ou réinitialisé. Le Docker CLI est bloqué par un refus d’accès au named pipe, WSL répond « Access Denied », Bun et Supabase CLI ne sont pas dans le PATH; les tests locaux restent impossibles.
 - Contrôle Supabase en lecture seule du 18 décembre : projet `maree-jersey` `ACTIVE_HEALTHY` en `eu-west-2`; les 64 versions distantes correspondent exactement aux 64 fichiers de migration de `main`, dernière version `20261216170255`. Aucune migration ni requête SQL d’écriture n’a été exécutée ce tour.
 
 ## Tâches et dépendances
 
 | # | Tâche | Dépendance | Critère vérifiable |
 | --- | --- | --- | --- |
-| 1 | Sécuriser le déploiement de production | Pause Cloudflare effective; PR #32 revue et CI verte | Les PR ne déploient pas. Chaque push `main` déclenche les garde-fous, puis tests/build et publication si tous les contrôles passent; la voie Cloudflare directe demeure suspendue. |
-| 2 | Restaurer l’environnement local | Accès Docker/WSL, Bun et Supabase CLI; identifier le stack exact | Conteneurs/volumes du projet local identifiés et sains; aucune suppression/réinitialisation; CLI montre la cible locale. |
-| 3 | Exécuter la vérification technique | Checkout exact de la branche candidate | Vérifié par CI sur `fec8bd2`: lint, TypeScript, build, tests unitaires et Database Contract local verts. La recette utilisateur réelle reste distincte. |
+| 1 | Sécuriser le déploiement | PR #32 fusionnée; garde-fous main actifs; builds directs Cloudflare suspendus | Le workflow sur `main` vérifie readiness, tests et build avant publication. Run #339 arrêté au contrôle readiness; aucune publication. Maintenir la suspension Cloudflare directe. |
+| 2 | Rétablir la vérification locale | Accès au Docker CLI/WSL et outils Bun/Supabase CLI; diagnostiquer Vector et les ports du stack isolé | Ports locaux 55421/55422/55423/55425 joignables; Vector et les autres services requis confirmés actifs; outils CLI disponibles; migrations locales et tests exécutés sur le stack exact, sans supprimer ni réinitialiser les stacks/volumes historiques. |
+| 3 | Exécuter la vérification technique | CI sur le commit de fusion | Verify, Marée CI, Build verification et Database Contract verts sur `cd74dceb`. La recette utilisateur réelle reste distincte. |
 | 4 | Compléter compte et connexion | Compte owner confirmé, MFA configuré, OAuth pour l’origine publiée | E-mail/Google testés; choix d’un autre compte visible; accès admin refusé sans AAL2 et accordé avec AAL2. |
 | 5 | Rendre les notifications e-mail opérationnelles | Choix/configuration du fournisseur par le propriétaire | Notifications d’inscription réellement reçues et erreurs de livraison compréhensibles; aucun secret partagé dans le chat. |
 | 6 | Valider l’export QR et les parcours opérationnels | Étapes 3–5; CI de la branche | Téléchargement SVG testé, fichier imprimé/scanné sur téléphone; publication d’un lot réel, réservation, suivi et annulation testés avec deux comptes contrôlés. |
@@ -31,8 +31,10 @@ Mise à jour : 18 décembre 2026. Source : dépôt GitHub `alesk44/Maree`, branc
 
 ## Informations dont l’application a encore besoin
 
-L’adresse admin et le MFA doivent être activés par le propriétaire. Le responsable et l’adresse légale, les coordonnées de contact, les règles de conservation et de confidentialité, le traitement GST, les conditions exactes d’abonnement/résiliation, l’émetteur des notifications et les critères d’approbation des pêcheurs doivent venir de décisions ou données réelles. Les indicateurs GitHub `MAREE_*_READY` ne peuvent pas remplacer ces preuves.
+L’adresse admin et le MFA doivent être activés par le propriétaire. Le responsable et l’adresse légale, les coordonnées de contact, les règles de conservation et de confidentialité, le traitement GST, les conditions exactes d’abonnement/résiliation, l’émetteur des notifications et les critères d’approbation des pêcheurs doivent venir de décisions ou données réelles.
+
+Le workflow de publication exige `MAREE_RELEASE_READY=true`, puis les indicateurs `MAREE_DOMAIN_READY`, `MAREE_AUTH_READY`, `MAREE_EMAIL_READY`, `MAREE_LEGAL_READY`, `MAREE_ADMIN_READY`, `MAREE_MIGRATIONS_READY` et `MAREE_PAYMENT_LINK_READY`. Le run #339 s’est arrêté au premier indicateur; les autres n’ont pas encore été vérifiés. Les variables de production doivent aussi inclure `CLOUDFLARE_ACCOUNT_ID`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PROJECT_REF`, `SUPABASE_PRODUCTION_PROJECT_REF` et `VITE_SUPABASE_PUBLISHABLE_KEY`, avec références de projet concordantes, ainsi que le secret de déploiement Cloudflare. La présence de ce secret peut être vérifiée par GitHub sans en lire la valeur.
 
 ## Preuves et limites
 
-Le commit #31 et ses workflows verts sont vérifiés dans GitHub. Le statut Supabase et l’ensemble des versions de migration ont été comparés en lecture seule. Le candidat #32 passe lint, typecheck, build, tests unitaires et contrats SQL locaux dans GitHub; son contrôle Workers Builds externe reste en échec pendant la suspension volontaire. L’échec #338 est survenu avant tests/build/deploy. Les parcours utilisateurs réels n’ont pas encore été exécutés; aucun résultat vert n’est inventé. Le domaine reste reporté à la dernière étape.
+PR #31 et PR #32 sont fusionnées dans GitHub. Verify, Marée CI, Build verification et Database Contract sont verts sur `cd74dceb`; le workflow de publication #339 s’est arrêté au contrôle de préparation, et ses étapes checkout/tests/build/deploy ont été ignorées. Le contrôle Supabase des migrations est en lecture seule. Les parcours utilisateurs réels n’ont pas encore été exécutés; aucun résultat vert n’est inventé. Le domaine reste reporté à la dernière étape.
