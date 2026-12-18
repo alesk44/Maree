@@ -221,7 +221,7 @@ function FisherSpace() {
       `traceability-qr-${catchId}`,
       `maree-tracabilite-${catchId}.svg`,
     );
-    if (downloaded) toast.success(t("QR téléchargé."));
+    if (downloaded) toast.success(t("Téléchargement du QR lancé."));
     else toast.error(t("Impossible de télécharger le QR."));
   };
 
