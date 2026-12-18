@@ -6,7 +6,7 @@ Mise à jour : 18 décembre 2026. Source : dépôt GitHub `alesk44/Maree`, branc
 
 - Le produit contient les parcours de comptes e-mail/Google, demande de vérification pêcheur, catalogue, réservation, suivi, QR public, brouillons de facture par e-mail, déclaration Revolut manuelle et administration protégée par MFA.
 - Le correctif Google `prompt=select_account` est fusionné dans PR #31 et les contrôles CI du commit de fusion sont verts. Le sélecteur de comptes n’a pas été démontré dans le parcours navigateur réel; le test du dépôt porte sur la construction de la requête.
-- Le QR de traçabilité s’affiche et son lien se copie. Le parcours n’a pas de fonction dédiée pour produire/imprimer une étiquette.
+- Le QR de traçabilité s’affiche et son lien se copie. La branche de préparation ajoute un téléchargement du QR en SVG avec test unitaire; CI et scan/impression réelle sont en attente. Le fichier contient le QR uniquement, pas une fiche complète de lot.
 - Les entreprises se transmettent leurs factures par leurs propres e-mails; Marée ouvre seulement un brouillon. Marée ne produit pas de facture PDF et ne trace pas son envoi.
 - Le lien Revolut reste externe, au montant variable réglé manuellement; l’admin fait le rapprochement.
 - L’espace admin demande AAL2/TOTP. L’adresse propriétaire choisie est `mareejersey@gmail.com`; le dernier statut indique que le compte confirmé et le MFA ne sont pas encore configurés.
@@ -24,7 +24,7 @@ Mise à jour : 18 décembre 2026. Source : dépôt GitHub `alesk44/Maree`, branc
 | 3 | Exécuter la vérification technique | Étape 2; checkout exact de la branche candidate | Lint, TypeScript, tests unitaires, build et contrats SQL/RLS réussis sur les mêmes fichiers que la PR. |
 | 4 | Compléter compte et connexion | Compte owner confirmé, MFA configuré, OAuth pour l’origine publiée | E-mail/Google testés; choix d’un autre compte visible; accès admin refusé sans AAL2 et accordé avec AAL2. |
 | 5 | Rendre les notifications e-mail opérationnelles | Choix/configuration du fournisseur par le propriétaire | Notifications d’inscription réellement reçues et erreurs de livraison compréhensibles; aucun secret partagé dans le chat. |
-| 6 | Finaliser QR et parcours opérationnels | Étapes 3–5 | QR imprimable/exportable et scanné sur téléphone; publication d’un lot réel, réservation, suivi et annulation testés avec deux comptes contrôlés. |
+| 6 | Valider l’export QR et les parcours opérationnels | Étapes 3–5; CI de la branche | Téléchargement SVG testé, fichier imprimé/scanné sur téléphone; publication d’un lot réel, réservation, suivi et annulation testés avec deux comptes contrôlés. |
 | 7 | Valider facturation et revenus | Décisions légales et commerciales du propriétaire | Confirmer £19.99/mois, période/résiliation, frais, GST, entité et mentions légales; tester la procédure Revolut sans paiement de test. |
 | 8 | Déployer une version commercialisable | 1–7; contrôles GitHub renseignés selon preuves | Tous les indicateurs readiness conformes; workflow gardé vert; page live, connexions, commandes, QR et notifications recettés. |
 | 9 | Acheter et raccorder le domaine | Étape 8 terminée, choix et budget confirmés par le propriétaire | Achat du domaine, DNS, origine Auth/Google actualisée et nouvelle recette en ligne. C’est la dernière étape. |
