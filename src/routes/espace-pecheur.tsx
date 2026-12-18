@@ -432,10 +432,11 @@ function FisherSpace() {
           {traceabilityUrl ? <div className="mt-4 grid justify-items-start gap-3 rounded-xl border border-border p-3">
             <p className="text-sm font-semibold">{t("Lien public de traçabilité")}</p>
             <p className="text-xs leading-relaxed text-muted-foreground">{t("Données déclarées par le pêcheur. Ce QR n'est ni une certification officielle ni une validation de légalité, de fraîcheur ou de sécurité sanitaire.")}</p>
-            <QRCodeSVG value={traceabilityUrl} size={176} level="M" marginSize={4} title={t("Lien public de traçabilité")} />
+            <QRCodeSVG id={`traceability-qr-${c.id}`} value={traceabilityUrl} size={176} level="M" marginSize={4} title={t("Lien public de traçabilité")} />
             <a className="break-all text-sm underline" href={traceabilityUrl} target="_blank" rel="noopener noreferrer">{traceabilityUrl}</a>
             <div className="flex flex-wrap gap-2">
               <button type="button" className="btn text-sm" onClick={()=>void copyTraceabilityLink(traceabilityUrl)}>{t("Copier le lien")}</button>
+              <button type="button" className="btn text-sm" onClick={()=>downloadTraceabilityQr(c.id)}>{t("Télécharger le QR (SVG)")}</button>
               <button type="button" className="btn text-sm text-destructive" disabled={traceabilityBusyId===c.id} onClick={()=>void revokeTraceabilityQr(c.id)}>{t("Révoquer le QR")}</button>
             </div>
           </div> : <button type="button" className="btn mt-3 w-full text-sm" disabled={traceabilityBusyId===c.id} onClick={()=>void createTraceabilityQr(c.id)}>{traceabilityBusyId===c.id?t("Création…"):t("Créer un QR de traçabilité")}</button>}
