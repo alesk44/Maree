@@ -1,6 +1,6 @@
 # Statut de préparation — Marée Jersey
 
-Mise à jour le 18 décembre 2026. Les statuts distinguant code fusionné, tests exécutés, état de service et configuration propriétaire; un élément non re-testé est explicitement signalé.
+Mise à jour le 18 décembre 2026. Le statut distingue le code fusionné, les tests exécutés, l’état du service et les réglages à fournir par le propriétaire. Tout élément non re-testé est signalé.
 
 ## État vérifié
 
@@ -14,7 +14,7 @@ Mise à jour le 18 décembre 2026. Les statuts distinguant code fusionné, tests
 | Variables de build Cloudflare | Aucune configurée | Le panneau Workers Builds indiquait qu’aucune variable de build ni aucun secret n’étaient configurés. Les valeurs de secrets n’ont pas été consultées. La voie de publication prévue est le workflow GitHub contrôlé. |
 | État local des outils | Bloqué | Docker CLI 29.10.1 est présent. Le contrôle des conteneurs/volumes a échoué avec un refus d’accès WSL. Bun et Supabase CLI ne sont pas trouvés dans le PATH de cette session. Aucun test local n’a été lancé ce 18 décembre. |
 | Fonctionnalités dans le code | Présentes, E2E non prouvé | Comptes e-mail/Google, demandes pêcheur, catalogue, réservations/RPC, suivi, QR de traçabilité, brouillons e-mail de facture, Revolut manuel et espace admin MFA sont présents dans le dépôt. Leur fonctionnement bout en bout n’est pas certifié par les tests de code seuls. |
-| QR et étiquettes | À compléter | Le pêcheur peut créer/révoquer le QR, l’afficher et copier le lien. Pas de fonction dédiée d’impression ou d’export d’étiquette dans le parcours constaté. |
+| QR et étiquettes | Candidat ajouté, CI à vérifier | La branche de préparation ajoute un téléchargement du QR en fichier SVG avec un test unitaire. La CI et le scan/print réel restent à vérifier; l’export ne contient pas de fiche complète du lot. |
 | Factures | Limite produit documentée | Chaque entreprise prépare et envoie sa facture depuis son propre e-mail; Marée ouvre un brouillon `mailto:`. Aucun PDF ni état d’envoi n’est produit par l’application. |
 | E-mails Auth/notifications | Bloquant recette externe | La configuration précédente documente l’expéditeur Supabase par défaut, non destiné à la production. Les notifications pêcheur utilisent une Edge Function dépendant d’un fournisseur d’e-mail et de sa configuration. Aucun e-mail externe n’a été reçu en recette dans cet audit. |
 | Compte admin | À terminer par le propriétaire | `mareejersey@gmail.com` est l’adresse choisie. Le dernier statut documenté indique que le compte Auth confirmé et son facteur MFA n’existent pas encore; non recontrôlé ce tour. |
@@ -30,7 +30,7 @@ Mise à jour le 18 décembre 2026. Les statuts distinguant code fusionné, tests
 2. Rétablir un environnement local sain et vérifier le projet Docker dédié avant tout démarrage; ne supprimer ni réinitialiser les volumes existants.
 3. Exécuter lint, TypeScript, tests unitaires, build et contrats SQL/RLS sur la révision exacte proposée.
 4. Configurer/recetter compte admin confirmé + MFA, OAuth, fournisseur d’e-mail, notifications et parcours pêcheur/restaurant.
-5. Ajouter puis tester une étiquette QR imprimable/exportable si elle est requise pour les ventes.
+5. Vérifier en CI le nouvel export QR SVG, puis ouvrir et imprimer le fichier et le scanner sur téléphone.
 6. Valider les conditions légales, GST, abonnement et procédure Revolut avec les informations réelles du propriétaire.
 7. Marquer chaque contrôle de publication seulement avec une preuve; lancer et vérifier le déploiement gardé après levée des blocages.
 8. Acheter et raccorder le domaine personnalisé en dernier, puis vérifier les URLs OAuth et refaire une recette.
