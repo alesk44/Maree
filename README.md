@@ -10,7 +10,7 @@ Stack : TanStack Start, React, TypeScript, Supabase Auth/Postgres/Storage/Realti
 - Le catalogue contient uniquement les lots publiés par de vrais comptes pêcheurs. Il ne charge aucun jeu de données de démonstration.
 - Le restaurant réserve un lot disponible; le pêcheur gère la commande, son suivi et son QR de traçabilité. Le téléchargement du QR en SVG est fusionné et couvert par les contrôles CI; l’impression et le scan sur téléphone restent à vérifier.
 - Le pêcheur et le restaurant s’envoient leurs factures produits directement par e-mail. L’application ouvre un brouillon `mailto:`; chaque entreprise vérifie l’adresse, joint sa facture et l’envoie.
-- L’abonnement Marée est de 19,99 £ par mois civil complet, plus les frais applicables indiqués sur le relevé. Les paiements Marée via Revolut sont externes et manuels; une déclaration reste à vérifier par l’administration. Marée n’encaisse pas le prix des produits.
+- Le tarif visé de l’abonnement Marée est de 19,99 £ par mois. Le règlement par Revolut est externe et rapproché manuellement; les paiements récurrents, les frais, la GST, la durée et la résiliation ne sont pas automatisés et restent à confirmer. Marée n’encaisse pas le prix des produits.
 
 ## Développement local
 
