@@ -13,13 +13,13 @@ Mise à jour : 18 décembre 2026. Source : dépôt GitHub `alesk44/Maree`, branc
 - Le workflow #338 a échoué sur le premier contrôle de mise en service avant tests/build/déploiement. La dernière version en ligne n’a pas été remplacée.
 - Avec l’accord du propriétaire, Cloudflare `Disable builds` est activé; le dépôt reste connecté mais les publications Cloudflare directes depuis `main` sont suspendues. Aucun secret n’a été lu. Aucune variable/secrète de build Cloudflare n’était configurée.
 - Localement, Docker CLI 29.10.1 est présent, mais le contrôle de Docker/WSL a renvoyé un refus d’accès. Bun et Supabase CLI ne sont pas dans le PATH. Aucun test local n’a été exécuté ce tour.
-- Le statut du 16 décembre documentait un historique de 64 migrations aligné; ce résultat n’a pas été recontrôlé aujourd’hui. Aucune migration distante n’a été exécutée ce tour.
+- Contrôle Supabase en lecture seule du 18 décembre : projet `maree-jersey` `ACTIVE_HEALTHY` en `eu-west-2`; les 64 versions distantes correspondent exactement aux 64 fichiers de migration de `main`, dernière version `20261216170255`. Aucune migration ni requête SQL d’écriture n’a été exécutée ce tour.
 
 ## Tâches et dépendances
 
 | # | Tâche | Dépendance | Critère vérifiable |
 | --- | --- | --- | --- |
-| 1 | Sécuriser le déploiement de production | Pause Cloudflare effective; branche de workflow revue | Le push `main` déclenche les tests et la build seulement après tous les garde-fous; la voie directe demeure suspendue. |
+| 1 | Sécuriser le déploiement de production | Pause Cloudflare effective; PR #32 revue et CI verte | Les PR ne déploient pas. Chaque push `main` déclenche les garde-fous, puis tests/build et publication si tous les contrôles passent; la voie Cloudflare directe demeure suspendue. |
 | 2 | Restaurer l’environnement local | Accès Docker/WSL, Bun et Supabase CLI; identifier le stack exact | Conteneurs/volumes du projet local identifiés et sains; aucune suppression/réinitialisation; CLI montre la cible locale. |
 | 3 | Exécuter la vérification technique | Étape 2; checkout exact de la branche candidate | Lint, TypeScript, tests unitaires, build et contrats SQL/RLS réussis sur les mêmes fichiers que la PR. |
 | 4 | Compléter compte et connexion | Compte owner confirmé, MFA configuré, OAuth pour l’origine publiée | E-mail/Google testés; choix d’un autre compte visible; accès admin refusé sans AAL2 et accordé avec AAL2. |
@@ -35,4 +35,4 @@ L’adresse admin et le MFA doivent être activés par le propriétaire. Le resp
 
 ## Preuves et limites
 
-Le commit #31 et ses workflows verts sont vérifiés dans GitHub. L’échec du workflow #338 est visible avant tout test/build/deploy. La pause des builds directs est confirmée dans Cloudflare. Les vérifications locales et les parcours utilisateurs réels n’ont pas encore été exécutés; aucun résultat vert n’est inventé. Le domaine reste reporté à la dernière étape.
+Le commit #31 et ses workflows verts sont vérifiés dans GitHub. Le statut Supabase et l’ensemble des versions de migration ont été comparés en lecture seule. L’échec du workflow #338 est visible avant tout test/build/deploy. La pause des builds directs est confirmée dans Cloudflare. Les vérifications locales et les parcours utilisateurs réels n’ont pas encore été exécutés; aucun résultat vert n’est inventé. Le domaine reste reporté à la dernière étape.
