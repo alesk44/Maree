@@ -24,6 +24,7 @@ describe("downloadSvgFromElement", () => {
     expect(downloadedLink?.download).toBe("maree-test.svg");
     expect(downloadedLink?.href).toContain("data:image/svg+xml;charset=utf-8,");
     expect(decodeURIComponent(downloadedLink?.href.split(",").slice(1).join(",") ?? "")).toContain("<svg");
+    if (!downloadedLink) throw new Error("Expected the SVG download link to be clicked.");
     expect(document.body.contains(downloadedLink)).toBe(false);
   });
 
