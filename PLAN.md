@@ -21,7 +21,7 @@ Mise à jour : 18 décembre 2026. Source : dépôt GitHub `alesk44/Maree`, branc
 | --- | --- | --- | --- |
 | 1 | Sécuriser le déploiement de production | Pause Cloudflare effective; PR #32 revue et CI verte | Les PR ne déploient pas. Chaque push `main` déclenche les garde-fous, puis tests/build et publication si tous les contrôles passent; la voie Cloudflare directe demeure suspendue. |
 | 2 | Restaurer l’environnement local | Accès Docker/WSL, Bun et Supabase CLI; identifier le stack exact | Conteneurs/volumes du projet local identifiés et sains; aucune suppression/réinitialisation; CLI montre la cible locale. |
-| 3 | Exécuter la vérification technique | Étape 2; checkout exact de la branche candidate | Lint, TypeScript, tests unitaires, build et contrats SQL/RLS réussis sur les mêmes fichiers que la PR. |
+| 3 | Exécuter la vérification technique | Checkout exact de la branche candidate | Vérifié par CI sur `fec8bd2`: lint, TypeScript, build, tests unitaires et Database Contract local verts. La recette utilisateur réelle reste distincte. |
 | 4 | Compléter compte et connexion | Compte owner confirmé, MFA configuré, OAuth pour l’origine publiée | E-mail/Google testés; choix d’un autre compte visible; accès admin refusé sans AAL2 et accordé avec AAL2. |
 | 5 | Rendre les notifications e-mail opérationnelles | Choix/configuration du fournisseur par le propriétaire | Notifications d’inscription réellement reçues et erreurs de livraison compréhensibles; aucun secret partagé dans le chat. |
 | 6 | Valider l’export QR et les parcours opérationnels | Étapes 3–5; CI de la branche | Téléchargement SVG testé, fichier imprimé/scanné sur téléphone; publication d’un lot réel, réservation, suivi et annulation testés avec deux comptes contrôlés. |
@@ -35,4 +35,4 @@ L’adresse admin et le MFA doivent être activés par le propriétaire. Le resp
 
 ## Preuves et limites
 
-Le commit #31 et ses workflows verts sont vérifiés dans GitHub. Le statut Supabase et l’ensemble des versions de migration ont été comparés en lecture seule. L’échec du workflow #338 est visible avant tout test/build/deploy. La pause des builds directs est confirmée dans Cloudflare. Les vérifications locales et les parcours utilisateurs réels n’ont pas encore été exécutés; aucun résultat vert n’est inventé. Le domaine reste reporté à la dernière étape.
+Le commit #31 et ses workflows verts sont vérifiés dans GitHub. Le statut Supabase et l’ensemble des versions de migration ont été comparés en lecture seule. Le candidat #32 passe lint, typecheck, build, tests unitaires et contrats SQL locaux dans GitHub; son contrôle Workers Builds externe reste en échec pendant la suspension volontaire. L’échec #338 est survenu avant tests/build/deploy. Les parcours utilisateurs réels n’ont pas encore été exécutés; aucun résultat vert n’est inventé. Le domaine reste reporté à la dernière étape.
