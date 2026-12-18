@@ -29,9 +29,10 @@ describe("downloadSvgFromElement", () => {
 
   it("returns false when the target is missing or not an SVG", () => {
     document.body.innerHTML = '<div id="not-svg"></div>';
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
 
     expect(downloadSvgFromElement("missing", "missing.svg")).toBe(false);
     expect(downloadSvgFromElement("not-svg", "not-svg.svg")).toBe(false);
-    expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();
+    expect(click).not.toHaveBeenCalled();
   });
 });
