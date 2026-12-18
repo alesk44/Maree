@@ -26,7 +26,7 @@ Mise à jour le 18 décembre 2026. Le statut distingue le code fusionné, les te
 
 ## Suite de travail
 
-1. Faire relire la branche de préparation, exécuter la CI GitHub et corriger les échecs.
+1. PR #32 et les vérifications CI requises sont terminées. Lever les blocages propriétaires du compte admin, de l’e-mail, des paramètres commerciaux et de la recette avant de relancer la mise en production gardée.
 2. Rétablir un environnement local sain et vérifier le projet Docker dédié avant tout démarrage; ne supprimer ni réinitialiser les volumes existants.
 3. Exécuter lint, TypeScript, tests unitaires, build et contrats SQL/RLS sur la révision exacte proposée.
 4. Configurer/recetter compte admin confirmé + MFA, OAuth, fournisseur d’e-mail, notifications et parcours pêcheur/restaurant.
