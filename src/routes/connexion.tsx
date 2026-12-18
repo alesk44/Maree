@@ -4,6 +4,7 @@ import type { AuthError } from "@supabase/supabase-js";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
+import { createGoogleOAuthRequest } from "@/lib/google-oauth";
 
 type MyBusinessProfile = {
   display_name: string | null;
@@ -134,13 +135,9 @@ function AuthPage() {
   const signInWithGoogle = async () => {
     setBusy(true);
     try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: getAuthRedirectUrl(),
-          queryParams: { prompt: "select_account" },
-        },
-      });
+      const { error } = await supabase.auth.signInWithOAuth(
+        createGoogleOAuthRequest(getAuthRedirectUrl()),
+      );
       if (error) throw error;
     } catch (error) {
       const message = error as AuthError;
