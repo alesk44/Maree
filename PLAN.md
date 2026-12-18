@@ -31,7 +31,9 @@ Mise à jour : 18 décembre 2026. Source : dépôt GitHub `alesk44/Maree`, branc
 
 ## Informations dont l’application a encore besoin
 
-L’adresse admin et le MFA doivent être activés par le propriétaire. Le responsable et l’adresse légale, les coordonnées de contact, les règles de conservation et de confidentialité, le traitement GST, les conditions exactes d’abonnement/résiliation, l’émetteur des notifications et les critères d’approbation des pêcheurs doivent venir de décisions ou données réelles. Les indicateurs GitHub `MAREE_*_READY` ne peuvent pas remplacer ces preuves.
+L’adresse admin et le MFA doivent être activés par le propriétaire. Le responsable et l’adresse légale, les coordonnées de contact, les règles de conservation et de confidentialité, le traitement GST, les conditions exactes d’abonnement/résiliation, l’émetteur des notifications et les critères d’approbation des pêcheurs doivent venir de décisions ou données réelles.
+
+Le workflow de publication exige `MAREE_RELEASE_READY=true`, puis les indicateurs `MAREE_DOMAIN_READY`, `MAREE_AUTH_READY`, `MAREE_EMAIL_READY`, `MAREE_LEGAL_READY`, `MAREE_ADMIN_READY`, `MAREE_MIGRATIONS_READY` et `MAREE_PAYMENT_LINK_READY`. Le run #339 s’est arrêté au premier indicateur; les autres n’ont pas encore été vérifiés. Les variables de production doivent aussi inclure `CLOUDFLARE_ACCOUNT_ID`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PROJECT_REF`, `SUPABASE_PRODUCTION_PROJECT_REF` et `VITE_SUPABASE_PUBLISHABLE_KEY`, avec références de projet concordantes, ainsi que le secret de déploiement Cloudflare. La présence de ce secret peut être vérifiée par GitHub sans en lire la valeur.
 
 ## Preuves et limites
 
