@@ -999,7 +999,7 @@ Object.assign(translations, {
   "Lien public de traçabilité": ["Public traceability link", "Link public de trasabilitate"],
   "Copier le lien": ["Copy link", "Copiați linkul"],
   "Télécharger le QR (SVG)": ["Download QR (SVG)", "Descărcați codul QR (SVG)"],
-  "QR téléchargé.": ["QR downloaded.", "Cod QR descărcat."],
+  "Téléchargement du QR lancé.": ["QR download started.", "Descărcarea codului QR a început."],
   "Impossible de télécharger le QR.": ["Could not download the QR code.", "Codul QR nu a putut fi descărcat."],
   "Impossible de copier le lien.": ["Could not copy the link.", "Linkul nu a putut fi copiat."],
   "Historique de traçabilité": ["Traceability history", "Istoric de trasabilitate"],
