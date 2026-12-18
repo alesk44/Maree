@@ -8,7 +8,7 @@ Stack : TanStack Start, React, TypeScript, Supabase Auth/Postgres/Storage/Realti
 
 - Les comptes se créent par e-mail ou Google. Les nouveaux comptes commencent avec le rôle restaurant. Un pêcheur demande l’accès professionnel et doit être approuvé avant de publier.
 - Le catalogue contient uniquement les lots publiés par de vrais comptes pêcheurs. Il ne charge aucun jeu de données de démonstration.
-- Le restaurant réserve un lot disponible; le pêcheur gère la commande, son suivi et son QR de traçabilité. Le QR s’affiche et son lien se copie; l’étiquette n’a pas encore de fonction dédiée d’impression ou de téléchargement.
+- Le restaurant réserve un lot disponible; le pêcheur gère la commande, son suivi et son QR de traçabilité. La branche de préparation ajoute le téléchargement du QR en SVG pour l’impression; la vérification en CI et le scan sur téléphone restent à faire.
 - Le pêcheur et le restaurant s’envoient leurs factures produits directement par e-mail. L’application ouvre un brouillon `mailto:`; chaque entreprise vérifie l’adresse, joint sa facture et l’envoie.
 - L’abonnement Marée est de 19,99 £ par mois civil complet, plus les frais applicables indiqués sur le relevé. Les paiements Marée via Revolut sont externes et manuels; une déclaration reste à vérifier par l’administration. Marée n’encaisse pas le prix des produits.
 
