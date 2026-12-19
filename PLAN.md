@@ -1,6 +1,6 @@
 # Plan de préparation commerciale — Marée Jersey
 
-Mise à jour : 18 décembre 2026. Source : dépôt GitHub `alesk44/Maree`, branche `main`, commit de fusion `cd74dceb357ccd1cb2a461c30f6f0dfc3e821945`, plus contrôles locaux et Cloudflare explicités ci-dessous. Ce plan ne prétend pas que l’application est prête à vendre ni qu’un déploiement a eu lieu.
+Mise à jour : 19 décembre 2026. Source : dépôt GitHub `alesk44/Maree`, branche `main`, commit de fusion `cd74dceb357ccd1cb2a461c30f6f0dfc3e821945`, plus contrôles locaux et Cloudflare explicités ci-dessous. Ce plan ne prétend pas que l’application est prête à vendre ni qu’un déploiement a eu lieu.
 
 ## État actuel observé
 
@@ -12,16 +12,18 @@ Mise à jour : 18 décembre 2026. Source : dépôt GitHub `alesk44/Maree`, branc
 - L’espace admin demande AAL2/TOTP. L’adresse propriétaire choisie est `mareejersey@gmail.com`; le dernier statut indique que le compte confirmé et le MFA ne sont pas encore configurés.
 - PR #32 est fusionnée dans `main` (`cd74dceb`). Le workflow de production #339 a échoué au premier contrôle `Check production configuration`; checkout, tests, build et déploiement ont été ignorés. Aucun déploiement n’a eu lieu et la version publique n’a pas été mise à jour.
 - Avec l’accord du propriétaire, Cloudflare `Disable builds` est activé; le dépôt reste connecté mais les publications Cloudflare directes depuis `main` sont suspendues. Aucun secret n’a été lu. Aucune variable/secrète de build Cloudflare n’était configurée.
-- Docker Desktop affiche « Engine running ». Dans le stack `maree-local-supabase-20261201`, l’Edge Runtime apparaît actif et Vector retombe à l’état arrêté après ses tentatives de démarrage. Les connexions TCP Windows vers 55421 (API), 55422 (PostgreSQL), 55423 (Studio) et 55425 (Mailpit) ont toutes échoué. Le moteur a automatiquement relancé certains groupes Compose préexistants. Les 12 volumes affichés sont « In use ». Aucun conteneur ni volume n’a été supprimé ou réinitialisé. Le Docker CLI est bloqué par un refus d’accès au named pipe, WSL répond « Access Denied », Bun et Supabase CLI ne sont pas dans le PATH; les tests locaux restent impossibles.
-- Contrôle Supabase en lecture seule du 18 décembre : projet `maree-jersey` `ACTIVE_HEALTHY` en `eu-west-2`; les 64 versions distantes correspondent exactement aux 64 fichiers de migration de `main`, dernière version `20261216170255`. Aucune migration ni requête SQL d’écriture n’a été exécutée ce tour.
+- Docker Desktop est en cours d’exécution. Le Docker CLI a été vérifié en lecture seule depuis une session autorisée et les ports 55421 (API), 55422 (PostgreSQL), 55423 (Studio) et 55425 (Mailpit) ont répondu. Bun 1.4.5 fonctionne via son exécutable; le shell courant ne le résout pas encore par PATH. Supabase CLI 3.4.0 a servi aux migrations et tests locaux. Dans `maree-local-supabase-20261201`, DB, Studio, Auth, Realtime, Storage, Kong, Analytics et Mailpit sont disponibles; Vector reste en boucle de redémarrage. Aucun conteneur ni volume n’a été supprimé, arrêté ou réinitialisé.
+- Vérification locale : les migrations en attente ont été appliquées au seul stack Docker local, sans reset. 65 migrations référencées, dernière version `20261219000512`; pgTAP passe sur 17 fichiers / 524 tests. Aucune migration distante n’a été exécutée.
+
+- Vérifications locales sur le commit de base `cd74dce` : lint, TypeScript, tests unitaires (11 fichiers / 44 tests) et build passent. La migration de rapprochement est dans la PR brouillon #34; Verify et builds sont verts, `database-tests` restait en cours au dernier contrôle. Aucun déploiement n’a eu lieu.
 
 ## Tâches et dépendances
 
 | # | Tâche | Dépendance | Critère vérifiable |
 | --- | --- | --- | --- |
 | 1 | Sécuriser le déploiement | PR #32 fusionnée; garde-fous main actifs; builds directs Cloudflare suspendus | Le workflow sur `main` vérifie readiness, tests et build avant publication. Run #339 arrêté au contrôle readiness; aucune publication. Maintenir la suspension Cloudflare directe. |
-| 2 | Rétablir la vérification locale | Accès au Docker CLI/WSL et outils Bun/Supabase CLI; diagnostiquer Vector et les ports du stack isolé | Ports locaux 55421/55422/55423/55425 joignables; Vector et les autres services requis confirmés actifs; outils CLI disponibles; migrations locales et tests exécutés sur le stack exact, sans supprimer ni réinitialiser les stacks/volumes historiques. |
-| 3 | Exécuter la vérification technique | CI sur le commit de fusion | Verify, Marée CI, Build verification et Database Contract verts sur `cd74dceb`. La recette utilisateur réelle reste distincte. |
+| 2 | Diagnostiquer Vector | Stack local accessible; préserver toutes les données existantes | Déterminer pourquoi Vector redémarre; aucun reset/suppression. Les tests DB requis passent déjà malgré ce service annexe. |
+| 3 | Terminer la vérification de la migration corrective | PR #34 et CI GitHub | Verify, builds, database-tests et revue réussis avant fusion. Lint, TypeScript, 44 tests unitaires, build et pgTAP 524/524 ont déjà passé localement sur l’environnement indiqué. |
 | 4 | Compléter compte et connexion | Compte owner confirmé, MFA configuré, OAuth pour l’origine publiée | E-mail/Google testés; choix d’un autre compte visible; accès admin refusé sans AAL2 et accordé avec AAL2. |
 | 5 | Rendre les notifications e-mail opérationnelles | Choix/configuration du fournisseur par le propriétaire | Notifications d’inscription réellement reçues et erreurs de livraison compréhensibles; aucun secret partagé dans le chat. |
 | 6 | Valider l’export QR et les parcours opérationnels | Étapes 3–5; CI de la branche | Téléchargement SVG testé, fichier imprimé/scanné sur téléphone; publication d’un lot réel, réservation, suivi et annulation testés avec deux comptes contrôlés. |
@@ -37,4 +39,4 @@ Le workflow de publication exige `MAREE_RELEASE_READY=true`, puis les indicateur
 
 ## Preuves et limites
 
-PR #31 et PR #32 sont fusionnées dans GitHub. Verify, Marée CI, Build verification et Database Contract sont verts sur `cd74dceb`; le workflow de publication #339 s’est arrêté au contrôle de préparation, et ses étapes checkout/tests/build/deploy ont été ignorées. Le contrôle Supabase des migrations est en lecture seule. Les parcours utilisateurs réels n’ont pas encore été exécutés; aucun résultat vert n’est inventé. Le domaine reste reporté à la dernière étape.
+PR #31 et PR #32 sont fusionnées dans GitHub. Verify, Marée CI, Build verification et Database Contract sont verts sur `cd74dceb`; le workflow de publication #339 s’est arrêté au contrôle de préparation, et ses étapes checkout/tests/build/deploy ont été ignorées. Les parcours utilisateurs réels n’ont pas encore été exécutés; aucun résultat vert n’est inventé. Aucun SQL distant, déploiement ni réinitialisation n’a été effectué. Le domaine reste reporté à la dernière étape.
