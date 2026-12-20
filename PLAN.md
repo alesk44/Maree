@@ -15,7 +15,7 @@ Mise à jour : 19 décembre 2026. Source : dépôt GitHub `alesk44/Maree`, branc
 - Docker Desktop est en cours d’exécution. Le Docker CLI a été vérifié en lecture seule depuis une session autorisée et les ports 55421 (API), 55422 (PostgreSQL), 55423 (Studio) et 55425 (Mailpit) ont répondu. Bun 1.4.5 fonctionne via son exécutable; le shell courant ne le résout pas encore par PATH. Supabase CLI 3.4.0 a servi aux migrations et tests locaux. Dans `maree-local-supabase-20261201`, DB, Studio, Auth, Realtime, Storage, Kong, Analytics et Mailpit sont disponibles; Vector redémarre avec code de sortie 0 et 19 redémarrages au dernier relevé. Aucun conteneur ni volume n’a été supprimé, arrêté ou réinitialisé.
 - Vérification locale : les migrations en attente ont été appliquées au seul stack Docker local, sans reset. 65 migrations référencées, dernière version `20261219000512`; pgTAP passe sur 17 fichiers / 524 tests. Aucune migration distante n’a été exécutée.
 
-- Vérifications locales sur le commit de base `cd74dce` : lint, TypeScript, tests unitaires (11 fichiers / 44 tests) et build passent. La migration de rapprochement est dans la PR brouillon #34; Verify, builds et `database-tests` sont verts; le contrôle `Workers Builds: maree-jersey` échoue et sa cause n’a pas été examinée. Aucun déploiement n’a eu lieu.
+- Vérifications locales sur le commit de base `cd74dce` : lint, TypeScript, tests unitaires (11 fichiers / 44 tests) et build passent. La migration de rapprochement est dans la PR brouillon #34; Verify, builds et `database-tests` sont verts; le contrôle `Workers Builds: maree-jersey` échoue sur les PR #33 et #34; les causes n’ont pas été examinées. Aucun déploiement n’a eu lieu.
 
 ## Tâches et dépendances
 
