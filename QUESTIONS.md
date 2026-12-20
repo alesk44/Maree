@@ -11,7 +11,7 @@ Les valeurs manquantes ci-dessous ne doivent pas être inventées. L’achat du 
 
 ## À terminer avec le propriétaire
 
-- Compte admin : l’adresse `mareejersey@gmail.com` est désignée. Aucun compte Auth confirmé n’existe actuellement. L’inscription doit être faite sur [la page de connexion](https://maree-jersey.alexozo44760.workers.dev/connexion), puis l’adresse confirmée et le MFA activé. La migration accorde l’accès admin à cette adresse après confirmation.
+- Compte admin : l’adresse `mareejersey@gmail.com` est confirmée dans Supabase et son rôle admin est attribué (contrôle en lecture seule du 20 décembre 2026). Aucun facteur TOTP vérifié n’est présent. La route de `main` permet au propriétaire d’enrôler le MFA, mais le Worker public montre encore l’ancienne page démo; l’enrôlement doit être terminé après mise en ligne de la route corrigée, avant d’ouvrir les fonctions admin.
 - Conditions de l’abonnement : le code traite le prix comme un mois civil complet sans prorata, avec résiliation en fin de mois et frais de commande en plus. Confirmer ces modalités avant de les présenter comme des conditions acceptées.
 - Cadre légal : fournir l’identité juridique et l’adresse de l’exploitant, les coordonnées de contact, le responsable du traitement et les règles de conservation des données. Les conditions contractuelles et la politique de confidentialité doivent être finalisées.
 - Fiscalité : confirmer le statut GST de Jersey et le rôle réel de Marée dans la vente, la facturation et l’encaissement. L’application ne calcule pas la GST automatiquement.
