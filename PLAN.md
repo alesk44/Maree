@@ -1,6 +1,6 @@
 # Plan de préparation commerciale — Marée Jersey
 
-Mise à jour : 19 décembre 2026. Source : dépôt GitHub `alesk44/Maree`, branche `main`, commit de fusion `cd74dceb357ccd1cb2a461c30f6f0dfc3e821945`, plus contrôles locaux et Cloudflare explicités ci-dessous. Ce plan ne prétend pas que l’application est prête à vendre ni qu’un déploiement a eu lieu.
+Mise à jour : 19 décembre 2026. Source : dépôt GitHub `alesk44/Maree`, branche `main`, commit après PR #34 `f9ac58522701d95e61dcf70071f3ae4d8154d2e9`, plus contrôles locaux et Cloudflare explicités ci-dessous. Ce plan ne prétend pas que l’application est prête à vendre ni qu’un déploiement a eu lieu.
 
 ## État actuel observé
 
@@ -10,10 +10,12 @@ Mise à jour : 19 décembre 2026. Source : dépôt GitHub `alesk44/Maree`, branc
 - Les entreprises se transmettent leurs factures par leurs propres e-mails; Marée ouvre seulement un brouillon. Marée ne produit pas de facture PDF et ne trace pas son envoi.
 - Le lien Revolut reste externe, au montant variable réglé manuellement; l’admin fait le rapprochement.
 - L’espace admin demande AAL2/TOTP. L’adresse propriétaire choisie est `mareejersey@gmail.com`; le dernier statut indique que le compte confirmé et le MFA ne sont pas encore configurés.
-- PR #32 est fusionnée dans `main` (`cd74dceb`). Le workflow de production #339 a échoué au premier contrôle `Check production configuration`; checkout, tests, build et déploiement ont été ignorés. Aucun déploiement n’a eu lieu et la version publique n’a pas été mise à jour.
+- PR #32 est fusionnée dans `main` (`cd74dceb`). PR #34 a ensuite fusionné la migration additive de bootstrap admin au commit `f9ac585`. Verify, builds, database-tests et database-contract étaient verts sur la PR; le check Cloudflare externe a échoué, cause inconnue.
+- Sur `f9ac585`, le nouveau run de production `50558258382` a échoué à `Check production configuration`; checkout, tests, build et déploiement sont ignorés. Aucun déploiement n’a été tenté après le garde-fou.
 - Avec l’accord du propriétaire, Cloudflare `Disable builds` est activé; le dépôt reste connecté mais les publications Cloudflare directes depuis `main` sont suspendues. Aucun secret n’a été lu. Aucune variable/secrète de build Cloudflare n’était configurée.
 - Docker Desktop est en cours d’exécution. Le Docker CLI a été vérifié en lecture seule depuis une session autorisée et les ports 55421 (API), 55422 (PostgreSQL), 55423 (Studio) et 55425 (Mailpit) ont répondu. Bun 1.4.5 fonctionne via son exécutable; le shell courant ne le résout pas encore par PATH. Supabase CLI 3.4.0 a servi aux migrations et tests locaux. Dans `maree-local-supabase-20261201`, DB, Studio, Auth, Realtime, Storage, Kong, Analytics et Mailpit sont disponibles; Vector redémarre avec code de sortie 0 et 19 redémarrages au dernier relevé. Aucun conteneur ni volume n’a été supprimé, arrêté ou réinitialisé.
-- Vérification locale : les migrations en attente ont été appliquées au seul stack Docker local, sans reset. 65 migrations référencées, dernière version `20261219000512`; pgTAP passe sur 17 fichiers / 524 tests. Aucune migration distante n’a été exécutée.
+- Vérification locale : les migrations en attente ont été appliquées au seul stack Docker local, sans reset. Les 65 migrations locales vont jusqu’à `20261219000512`; pgTAP passe sur 17 fichiers / 524 tests. L’historique distant n’a pas été modifié; le projet distant était à 64 versions au contrôle du 18 décembre et sa fonction admin correspondait déjà à la logique attendue.
+- Après la fusion, Verify et les builds sur `f9ac585` sont verts; Database Contract était encore en cours au dernier contrôle. Le contrôle `Workers Builds: maree-jersey` échoue aussi sur la PR documentaire #33; sa cause reste inconnue.
 
 - Vérifications locales sur le commit de base `cd74dce` : lint, TypeScript, tests unitaires (11 fichiers / 44 tests) et build passent. La migration de rapprochement est dans la PR brouillon #34; Verify, builds et `database-tests` sont verts; le contrôle `Workers Builds: maree-jersey` échoue sur les PR #33 et #34; les causes n’ont pas été examinées. Aucun déploiement n’a eu lieu.
 
@@ -22,8 +24,8 @@ Mise à jour : 19 décembre 2026. Source : dépôt GitHub `alesk44/Maree`, branc
 | # | Tâche | Dépendance | Critère vérifiable |
 | --- | --- | --- | --- |
 | 1 | Sécuriser le déploiement | PR #32 fusionnée; garde-fous main actifs; builds directs Cloudflare suspendus | Le workflow sur `main` vérifie readiness, tests et build avant publication. Run #339 arrêté au contrôle readiness; aucune publication. Maintenir la suspension Cloudflare directe. |
-| 2 | Diagnostiquer Vector | Stack local accessible; préserver toutes les données existantes | Déterminer pourquoi Vector redémarre; aucun reset/suppression. Les tests DB requis passent déjà malgré ce service annexe. |
-| 3 | Terminer la vérification de la migration corrective | PR #34 et CI GitHub | Verify, builds, database-tests et revue réussis avant fusion. Le contrôle Cloudflare échoué doit être diagnostiqué ou explicitement classé non bloquant. Lint, TypeScript, 44 tests unitaires, build et pgTAP 524/524 ont déjà passé localement sur l’environnement indiqué. |
+| 2 | Diagnostiquer Vector | Stack local accessible; préserver toutes les données existantes | Déterminer pourquoi Vector redémarre (exit 0, compteur 19 au dernier relevé); ne rien arrêter/réinitialiser. Les tests DB passent malgré ce service annexe. |
+| 3 | Confirmer la CI après fusion #34 | Commit `f9ac585` | Verify et builds verts; attendre Database Contract. Le workflow de production doit rester arrêté tant que readiness n’est pas prouvé. Lint, TypeScript, 44 tests unitaires, build et pgTAP 524/524 ont déjà passé localement. |
 | 4 | Compléter compte et connexion | Compte owner confirmé, MFA configuré, OAuth pour l’origine publiée | E-mail/Google testés; choix d’un autre compte visible; accès admin refusé sans AAL2 et accordé avec AAL2. |
 | 5 | Rendre les notifications e-mail opérationnelles | Choix/configuration du fournisseur par le propriétaire | Notifications d’inscription réellement reçues et erreurs de livraison compréhensibles; aucun secret partagé dans le chat. |
 | 6 | Valider l’export QR et les parcours opérationnels | Étapes 3–5; CI de la branche | Téléchargement SVG testé, fichier imprimé/scanné sur téléphone; publication d’un lot réel, réservation, suivi et annulation testés avec deux comptes contrôlés. |
