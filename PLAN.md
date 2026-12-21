@@ -4,7 +4,7 @@ Mise à jour le 21 décembre 2026. Les statuts décrivent les preuves disponible
 
 ## État actuel observé
 
-- Le commit main est 7d214f5b, après fusion de la PR #37. Cette PR a ajouté l’enrôlement TOTP propriétaire, le choix entre facteurs vérifiés, le retour sûr vers /admin, le traitement des erreurs réseau/RPC, la protection contre les réponses de session périmées et les tests associés.
+- Le commit applicatif de la PR #37 est 7d214f5b. Le suivi documentaire a ensuite été mis à jour dans la PR #38, commit 444a8a23. La PR #37 a ajouté l’enrôlement TOTP propriétaire, le choix entre facteurs vérifiés, le retour sûr vers /admin, le traitement des erreurs réseau/RPC, la protection contre les réponses de session périmées et les tests associés.
 - Revue indépendante statique de la PR #37 : aucun problème restant signalé. Les workflows Build verification, Marée CI, Verify et Database Contract sont verts sur le commit PR; ils sont aussi verts après fusion (runs #783, #1301, #1792 et #692).
 - Le run de publication production #343 s’est arrêté à Check production configuration. Checkout, tests, build et déploiement ont été ignorés. Il n’a pas publié le commit 7d214f5b.
 - Dernière observation documentée du Worker public : version manuelle 698cc068, avec une page admin de démonstration qui ne correspond pas au code MFA de main. Cette version n’a pas été revérifiée dans cette session; le run #343 n’a apporté aucun changement.
