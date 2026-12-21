@@ -1,41 +1,36 @@
 # Statut de préparation — Marée Jersey
 
-Mise à jour le 20 décembre 2026. Le statut distingue le code fusionné, les tests exécutés, l’état du service et les réglages à fournir par le propriétaire. Tout élément non re-testé est signalé.
+Mise à jour le 21 décembre 2026. Ce tableau sépare le code fusionné, les tests, l’état public et les actions qui nécessitent le propriétaire.
 
 ## État vérifié
 
 | Bloc | Statut | Preuve et limite |
 | --- | --- | --- |
-| Code et PR #31/#32/#34/#35 | Fusionné | PR #31 (sélecteur Google), #32 (workflow gardé + export QR SVG), #34 (réconciliation bootstrap admin) et #35 (marqueur no-op) sont fusionnées. Commit après #35 : `2cb35958dfed2223c3f1fb939c33178412e2a0ed`. |
-| CI sur la fusion #32 | Validé | Sur `cd74dceb`, Verify, Marée CI, Build verification et Database Contract sont verts. Ce résultat valide la CI, pas le déploiement ni la recette utilisateur. |
-| CI sur PR #35 | Validé dans GitHub Actions | Verify, Build verification, Marée CI, Database Contract et Supabase migration tests sont verts sur le commit fusionné `2cb35958`. Le contrôle externe Cloudflare est séparé et échoue. |
-| Smoke du Worker public | À corriger avant présentation | HEAD renvoie 200 sur `/`, `/catalogue`, `/connexion`, `/restaurant`, `/espace-pecheur` et `/admin`. Mais l’admin affiché en navigateur annonce « Données de démonstration » et propose de les réinitialiser. Le code admin de `main` vérifie MFA/autorisation et lit Supabase; il ne contient pas cet écran démo. Cloudflare affiche le Worker prod `698cc068`, marqué « Manually deployed », source `Wrangler`, daté du 1er novembre 2026 à 20:05:56 UTC. Cela confirme un écart de comportement avec le code `main`; Cloudflare n’affiche pas ici le SHA source, donc l’origine précise reste à établir. Le HEAD confirme seulement l’accès HTTP, pas les interactions. |
-| Correctif admin bootstrap, PR #34 | Fusionné | Migration additive fusionnée dans `main` par squash commit `f9ac585`; PR #35 a ensuite aligné le marqueur no-op. Le contrôle externe `Workers Builds: maree-jersey` échoue sur #33, #34, #35 et #36; causes non examinées et aucun log consulté. |
-| Sélecteur de compte Google | À vérifier en vrai parcours | Le code demande explicitement le sélecteur, mais le test navigateur n’a pas démontré son affichage avec la session Google déjà connectée dans ce navigateur. Déconnexion de l’application effectuée; la recette sur un compte distinct reste à faire. |
-| Workflow de production | Bloqué au contrôle de préparation | Le run `50558258382` sur `f9ac585` et le run `50662007257` sur `2cb35958` échouent à `Check production configuration`. Checkout, installation, tests, build et déploiement sont ignorés; ces runs n’ont pas publié leurs révisions. Aucune valeur de configuration ni aucun secret n’a été lu. |
-| Builds Cloudflare directs | Suspendus | Le 18 décembre, avec l’accord du propriétaire, le réglage Cloudflare `Disable builds` a été activé et vérifié. Le dépôt GitHub `alesk44/Maree` reste lié à `main`; le Worker en ligne n’a pas été modifié par cette action. |
-| Variables de build Cloudflare | Aucune configurée | Le panneau Workers Builds indiquait qu’aucune variable de build ni aucun secret n’étaient configurés. Les valeurs de secrets n’ont pas été consultées. La voie de publication prévue est le workflow GitHub contrôlé. |
-| État local des outils | Stack local accessible; Vector et Edge Runtime restent dégradés | Docker Desktop répond au contrôle du 20 décembre à 18:26 UTC. Bun 1.4.5 et Supabase CLI 3.4.0 sont présents. `supabase migration list --local` affiche 66 versions et 0 attente après application locale du marqueur no-op; `supabase test db --local` passe (17 fichiers / 524 tests). |
-| Conteneurs et volumes | Métadonnées uniquement; état dégradé | PostgreSQL local et plusieurs services sont en marche; Edge Runtime est arrêté (255). Vector redémarre (code 0) : 12 redémarrages à 18:26 UTC et 21 à 18:36; le relevé ancien de 652 à 10:30 ne permet pas d’établir l’identité/continuité de l’instance. Cause inconnue; aucun log/env consulté. Aucune commande Docker stop/restart/remove exécutée par nous; aucun volume supprimé/réinitialisé. |
-| Fonctionnalités dans le code | Présentes, E2E non prouvé | Comptes e-mail/Google, demandes pêcheur, catalogue, réservations/RPC, suivi, QR de traçabilité, brouillons e-mail de facture, Revolut manuel et espace admin MFA sont présents dans le dépôt. Leur fonctionnement bout en bout n’est pas certifié par les tests de code seuls. |
-| QR et étiquettes | SVG fusionné, scan à faire | Le téléchargement SVG et son test unitaire sont fusionnés; la CI est verte. L’ouverture, l’impression et le scan réel sur téléphone restent à vérifier; le fichier exporté contient le QR, pas une fiche complète du lot. |
-| Factures | Limite produit documentée | Chaque entreprise prépare et envoie sa facture depuis son propre e-mail; Marée ouvre un brouillon `mailto:`. Aucun PDF ni état d’envoi n’est produit par l’application. |
-| E-mails Auth/notifications | Bloquant recette externe | La configuration précédente documente l’expéditeur Supabase par défaut, non destiné à la production. Les notifications pêcheur utilisent une Edge Function dépendant d’un fournisseur d’e-mail et de sa configuration. Aucun e-mail externe n’a été reçu en recette dans cet audit. |
-| Compte admin | Compte confirmé; MFA à activer | La lecture seule Supabase du 20 décembre confirme que `mareejersey@gmail.com` est vérifié et présent dans l’autorisation admin. Aucun facteur TOTP vérifié n’existe. Le code `main` propose l’enrôlement, mais le Worker public affiche encore la page admin démo; l’accès admin de production reste à recetter après déploiement du bon code. |
-| Migrations Supabase | Historique aligné et tests locaux passés | `main` et le projet officiel `maree-jersey` contiennent 66 versions, dont `20261219000512` et l’entrée Management API `20261220180422`. La migration source a été appliquée le 20 décembre; l’historique source a été inscrit sans rejouer le SQL ni supprimer l’entrée API. Vérification read-only : fonction `SECURITY DEFINER`, `search_path` vide, exécution refusée à `anon`/`authenticated`, trigger actif, owner admin présent; ancien UUID ciblé absent. En local : 66 versions, 0 attente; pgTAP 17 fichiers / 524 tests verts. Aucune migration distante supplémentaire depuis le 20 décembre. |
-| Avis sécurité Supabase | Avertissements suivis | Lecture seule du 18 décembre : 1 avertissement sur `get_public_catch_traceability(p_token)` (RPC `SECURITY DEFINER` accessible à `anon`). Le SQL vérifié ne renvoie que des champs du lot/du pêcheur et le journal autorisé après validation du jeton opaque; accès public par QR voulu. L’advisor signale aussi 24 RPC `SECURITY DEFINER` exécutables par `authenticated`, 4 tables RLS sans policy (accès fermé par défaut) et la protection mots de passe compromis désactivée. Le contrôle précédent avait examiné les vérifications d’identité/rôle/propriété/AAL2; une recette locale complète reste à faire. |
-| Conditions commerciales/juridiques | À valider | Abonnement choisi : 19,99 £/mois. GST, période et résiliation, entité/contact exploitant, politique de confidentialité/conservation et conditions contractuelles restent à confirmer. |
-| Revolut | Utilisé manuellement, non vérifié | Lien externe fourni par le propriétaire déjà présent dans l’application. Le montant est saisi/réglé hors de l’application et la déclaration est rapprochée manuellement; ni destination/montant variable ni paiement d’essai n’ont été vérifiés ici. |
-| Domaine personnalisé | Dernière étape | À acheter après les préparatifs et la recette, à la demande du propriétaire. L’adresse `workers.dev` est le point d’accès provisoire. |
+| Code et PR #37 | Fusionné | Main est sur 7d214f5b. Le code MFA propose l’enrôlement TOTP, le choix du facteur vérifié, un retour interne vers /admin et une garde contre les réponses de session périmées. |
+| Revue indépendante | Validé | L’agent relecteur n’a relevé aucun problème restant dans les fichiers modifiés. Revue statique; pas de test navigateur OAuth en direct. |
+| CI PR #37 | Validé | Build verification, Marée CI, Verify et Database Contract ont tous terminé avec succès. |
+| CI après fusion | Validé | Runs #783 Build verification, #1301 Marée CI, #1792 Verify et #692 Database Contract réussis sur 7d214f5b. Le contrat DB a utilisé le stack isolé du runner CI. |
+| Déploiement production | Bloqué au contrôle de configuration | Run #343 terminé en échec à Check production configuration. Checkout, tests, build et Deploy production Worker ont été ignorés. Aucun déploiement n’a eu lieu. Aucune valeur de secret ou variable de préparation n’a été lue. |
+| Vérifications locales de cette session | Non exécutées | Les dépendances étaient absentes du worktree; aucun test/build/lint local n’a été lancé. La PR #37 et le push main ont été vérifiés par GitHub Actions. |
+| Worker public | À revérifier | La dernière observation documentée indiquait la version manuelle 698cc068 et une page admin de démonstration. Le Worker n’a pas été revérifié dans cette session; le run #343 n’a rien déployé. |
+| Builds directs Cloudflare | Suspendus selon le dernier contrôle | Ils étaient désactivés le 18 décembre avec l’accord du propriétaire. Aucun build direct ni publication Worker n’a été déclenché par nos actions. |
+| MFA admin | Code validé; enrôlement réel à faire | Le code main est fail-closed jusqu’à AAL2 et permet au propriétaire d’enrôler le facteur. La lecture seule du 20 décembre indiquait le compte mareejersey@gmail.com confirmé/admin sans TOTP vérifié; cet état n’a pas été recontrôlé. |
+| Google et e-mail Auth | À recetter | Les tests de code sont verts, mais aucune connexion réelle Google/e-mail sur la version mise à jour n’a été validée. |
+| Notifications e-mail | Bloquant propriétaire | Le fournisseur et l’expéditeur de production doivent être choisis et configurés; aucune livraison réelle n’a été recettée dans cette session. |
+| Commandes et QR | À recetter | La CI confirme tests/build, pas l’impression ni le scan téléphone ni le parcours réel de commande. |
+| Factures | Limite fonctionnelle documentée | Les entreprises s’envoient les factures par leurs propres e-mails; Marée ouvre un brouillon et ne produit pas de PDF ni de preuve d’envoi. |
+| Paiement Marée / Revolut | Externe, manuel, à vérifier | Le prix annoncé est 19,99 £/mois. Le lien Revolut est externe; destination, montant variable et rapprochement doivent être confirmés, sans paiement d’essai. |
+| Migrations | Aucun changement dans PR #37 | La PR est sans migration. Les tests DB CI ont passé; dernier audit de l’historique en date du 20 décembre : 66 versions, zéro attente. Aucune migration distante n’a été lancée dans cette session. |
+| Docker et Vector local | État actuel inconnu | Le CLI Docker ne joignait pas le pipe Docker Desktop au dernier contrôle. Lors de l’observation précédente, Vector redémarrait avec code 0; cause inconnue. Les tests CI SQL excluent Vector et sont passés. Aucun log/env consulté, aucun conteneur ou volume supprimé/réinitialisé. |
+| Conditions légales et fiscales | À valider | Identité/exploitant, contact, confidentialité/conservation, GST et modalités contractuelles restent à confirmer. |
+| Domaine personnalisé | Dernière étape | Achat reporté à la demande du propriétaire; workers.dev reste l’adresse provisoire. |
 
 ## Suite de travail
 
-1. PR #32 et les vérifications CI requises sont terminées. Lever les blocages propriétaires du compte admin, de l’e-mail, des paramètres commerciaux et de la recette avant de relancer la mise en production gardée.
-2. Établir la cause de Vector en redémarrage et de l’Edge Runtime arrêté par une revue de configuration/métadonnées non sensibles; ne lire aucun log/env et ne redémarrer/supprimer aucun conteneur ou volume.
-3. Exécuter lint, TypeScript, tests unitaires, build et contrats SQL/RLS sur la révision exacte proposée.
-4. Configurer/recetter compte admin confirmé + MFA, OAuth, fournisseur d’e-mail, notifications et parcours pêcheur/restaurant.
-5. Vérifier en CI le nouvel export QR SVG, puis ouvrir et imprimer le fichier et le scanner sur téléphone.
-6. Valider les conditions légales, GST, abonnement et procédure Revolut avec les informations réelles du propriétaire.
-7. Marquer chaque contrôle de publication seulement avec une preuve; lancer et vérifier le déploiement gardé après levée des blocages.
-8. Acheter et raccorder le domaine personnalisé en dernier, puis vérifier les URLs OAuth et refaire une recette.
-
+1. Identifier, sans lire les valeurs de secrets, les preuves nécessaires pour satisfaire Check production configuration.
+2. Clarifier la séquence de bootstrap admin : le déploiement fournit l’écran d’enrôlement; l’accès aux fonctions reste bloqué jusqu’à AAL2.
+3. Obtenir les décisions propriétaire sur notifications, légalité, GST, frais et modalités d’abonnement; ne pas inventer de mentions commerciales.
+4. Après une publication gardée autorisée par les preuves, recetter admin TOTP, Google/e-mail, notifications et flux pêcheur/restaurant.
+5. Vérifier commande, suivi, annulation, QR exporté, impression et scan réel avec des données de test.
+6. Vérifier Docker local lorsque le moteur est accessible; Vector reste un service de collecte non requis par les tests/flux de l’application.
+7. Acheter et raccorder le domaine personnalisé en dernier.
