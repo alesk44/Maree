@@ -4,14 +4,27 @@ import { useLanguage } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 
 type GateState = "checking" | "signed-out" | "not-admin" | "enrollment-needed" | "enrollment-pending" | "challenge" | "ready" | "error";
+type VerifiedTotpFactor = { id: string; friendly_name?: string };
+const ADMIN_RETURN_STORAGE_KEY = "maree.auth.returnTo";
+
+const isNetworkOrServiceFailure = (error: unknown) => {
+  if (error instanceof TypeError) return true;
+  if (typeof error !== "object" || error === null) return false;
+  const name = "name" in error ? error.name : undefined;
+  const status = "status" in error ? error.status : undefined;
+  return name === "AuthRetryableFetchError" || name === "FetchError" ||
+    (typeof status === "number" && (status === 408 || status === 429 || status >= 500));
+};
 
 export function AdminMfaGate({ children }: { children: ReactNode }) {
   const { t } = useLanguage();
   const [state, setState] = useState<GateState>("checking");
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [factorId, setFactorId] = useState<string | null>(null);
+  const [verifiedFactors, setVerifiedFactors] = useState<VerifiedTotpFactor[]>([]);
   const [unverifiedFactorIds, setUnverifiedFactorIds] = useState<string[]>([]);
   const [qrCode, setQrCode] = useState<string | null>(null);
+  const [setupSecret, setSetupSecret] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const generation = useRef(0);
@@ -24,7 +37,9 @@ export function AdminMfaGate({ children }: { children: ReactNode }) {
     setState("checking");
     setErrorKey(null);
     setFactorId(null);
+    setVerifiedFactors([]);
     setQrCode(null);
+    setSetupSecret(null);
     setBusy(false);
     try {
       const { data: { user }, error: userError } = await supabase.auth.getUser();
@@ -39,9 +54,13 @@ export function AdminMfaGate({ children }: { children: ReactNode }) {
 
       const { data: adminAccess, error: adminError } = await supabase.rpc("is_current_user_admin");
       if (!isCurrent()) return;
-      if (adminError || adminAccess !== true) {
+      if (adminError) {
+        setState("error");
+        setErrorKey("Impossible de vérifier l’accès administrateur. Réessayez.");
+        return;
+      }
+      if (adminAccess !== true) {
         setState("not-admin");
-        if (adminError) setErrorKey("Impossible de vérifier l’accès administrateur. Réessayez.");
         return;
       }
 
@@ -68,11 +87,13 @@ export function AdminMfaGate({ children }: { children: ReactNode }) {
 
       const verifiedTotp = (factors.totp ?? []).find((factor) => factor.status === "verified");
       if (verifiedTotp) {
+        setVerifiedFactors((factors.totp ?? []).filter((factor) => factor.status === "verified"));
         setFactorId(verifiedTotp.id);
         setState("challenge");
         return;
       }
 
+      setVerifiedFactors([]);
       const unverifiedTotp = factors.all.filter((factor) => factor.factor_type === "totp" && factor.status === "unverified");
       setUnverifiedFactorIds(unverifiedTotp.map((factor) => factor.id));
       setState("enrollment-needed");
@@ -92,7 +113,9 @@ export function AdminMfaGate({ children }: { children: ReactNode }) {
       setState("checking");
       setBusy(false);
       setFactorId(null);
+      setVerifiedFactors([]);
       setQrCode(null);
+      setSetupSecret(null);
       setUnverifiedFactorIds([]);
       setCode("");
       // Supabase auth callbacks run under an internal lock. Defer follow-up
@@ -143,6 +166,7 @@ export function AdminMfaGate({ children }: { children: ReactNode }) {
       if (enrollError || !data?.totp?.qr_code) throw enrollError ?? new Error("TOTP setup unavailable");
       setFactorId(data.id);
       setQrCode(data.totp.qr_code);
+      setSetupSecret(data.totp.secret ?? null);
       setUnverifiedFactorIds([]);
       setCode("");
       setState("enrollment-pending");
@@ -181,7 +205,11 @@ export function AdminMfaGate({ children }: { children: ReactNode }) {
       }
       const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId });
       if (!isCurrent()) return;
-      if (challengeError || !challenge) throw challengeError ?? new Error("MFA challenge unavailable");
+      if (challengeError) throw challengeError;
+      if (!challenge) {
+        setErrorKey("Impossible de contacter le service. Réessayez.");
+        return;
+      }
       const { error: verifyError } = await supabase.auth.mfa.verify({
         factorId,
         challengeId: challenge.id,
@@ -190,9 +218,14 @@ export function AdminMfaGate({ children }: { children: ReactNode }) {
       if (!isCurrent()) return;
       if (verifyError) throw verifyError;
       setCode("");
+      setSetupSecret(null);
       await inspectAccess();
-    } catch {
-      if (isCurrent()) setErrorKey("Le code MFA est invalide ou expiré. Réessayez.");
+    } catch (error) {
+      if (isCurrent()) {
+        setErrorKey(isNetworkOrServiceFailure(error)
+          ? "Impossible de contacter le service. Réessayez."
+          : "Le code MFA est invalide ou expiré. Réessayez.");
+      }
     } finally {
       if (isCurrent()) setBusy(false);
     }
@@ -210,7 +243,18 @@ export function AdminMfaGate({ children }: { children: ReactNode }) {
           <>
             <h1 className="font-display text-2xl font-semibold">{t("Connexion administrateur requise")}</h1>
             <p className="text-sm text-muted-foreground">{t("Connectez-vous avec le compte administrateur, puis rouvrez le lien de confirmation e-mail si vous en utilisez un.")}</p>
-            <Link className="btn btn-accent w-fit" to="/connexion">{t("Connexion")}</Link>
+            <Link
+              className="btn btn-accent w-fit"
+              to="/connexion"
+              onClick={() => {
+                if (window.location.pathname !== "/admin") return;
+                try {
+                  window.sessionStorage.setItem(ADMIN_RETURN_STORAGE_KEY, "/admin");
+                } catch {
+                  // Login remains available if browser storage is disabled.
+                }
+              }}
+            >{t("Connexion")}</Link>
           </>
         ) : state === "not-admin" ? (
           <>
@@ -232,9 +276,22 @@ export function AdminMfaGate({ children }: { children: ReactNode }) {
               <>
                 <p className="text-sm text-muted-foreground">{t("Scannez ce QR code avec votre application d’authentification, puis entrez le code à six chiffres.")}</p>
                 <img className="mx-auto max-w-56 rounded-lg bg-white p-2" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrCode)}`} alt={t("QR code de configuration MFA")}/>
+                {setupSecret && <p className="grid gap-1 text-sm text-muted-foreground">{t("Clé de configuration manuelle")}<code className="break-all rounded bg-secondary p-2 text-foreground">{setupSecret}</code></p>}
               </>
             )}
             {state === "challenge" && <p className="text-sm text-muted-foreground">{t("Entrez le code à six chiffres de votre application d’authentification.")}</p>}
+            {state === "challenge" && verifiedFactors.length > 1 && (
+              <label className="grid gap-1 text-sm font-medium">
+                {t("Choisir l’application d’authentification")}
+                <select className="field" value={factorId ?? ""} onChange={(event) => setFactorId(event.target.value)}>
+                  {verifiedFactors.map((factor, index) => (
+                    <option key={factor.id} value={factor.id}>
+                      {factor.friendly_name || `${t("Application d’authentification")} ${index + 1}`}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <form className="grid gap-3" onSubmit={(event) => void verifyCode(event)}>
               <label className="grid gap-1 text-sm font-medium">
                 {t("Code d’authentification")}
@@ -257,3 +314,4 @@ export function AdminMfaGate({ children }: { children: ReactNode }) {
     </main>
   );
 }
+
