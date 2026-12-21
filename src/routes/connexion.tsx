@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import type { AuthError } from "@supabase/supabase-js";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n";
@@ -15,6 +15,21 @@ type MyBusinessProfile = {
   business_email: string | null;
 };
 
+const ADMIN_RETURN_STORAGE_KEY = "maree.auth.returnTo";
+
+export const safeAuthReturnPath = (value: string | null): "/admin" | null =>
+  value === "/admin" ? "/admin" : null;
+
+export const consumeAuthReturnPath = (storage: Pick<Storage, "getItem" | "removeItem">): "/admin" | null => {
+  try {
+    const value = storage.getItem(ADMIN_RETURN_STORAGE_KEY);
+    storage.removeItem(ADMIN_RETURN_STORAGE_KEY);
+    return safeAuthReturnPath(value);
+  } catch {
+    return null;
+  }
+};
+
 export const Route = createFileRoute("/connexion")({
   head: () => ({
     meta: [
@@ -25,9 +40,11 @@ export const Route = createFileRoute("/connexion")({
   component: AuthPage,
 });
 
-function AuthPage() {
+export function AuthPage() {
   const { t } = useLanguage();
+  const navigate = useNavigate({ from: "/connexion" });
   const tRef = useRef(t);
+  const authGeneration = useRef(0);
   useEffect(() => { tRef.current = t; }, [t]);
   // Build redirects from the current app origin for the configured site domain.
   // Supabase Auth must allowlist each deployed origin in its URL configuration.
@@ -44,34 +61,72 @@ function AuthPage() {
   const [businessProfile, setBusinessProfile] = useState({ phone: "", business_address: "", business_postcode: "", business_city: "", business_email: "" });
   const [profileBusy, setProfileBusy] = useState(false);
 
+  const returnToAdminIfRequested = useCallback(() => {
+    try {
+      const returnTo = consumeAuthReturnPath(window.sessionStorage);
+      if (returnTo) void navigate({ to: returnTo, replace: true });
+    } catch {
+      // Keep sign-in available when browser storage is disabled.
+    }
+  }, [navigate]);
+
   useEffect(() => {
     let active = true;
+    const initialGeneration = authGeneration.current;
+    const isCurrentInitialRequest = () => active && initialGeneration === authGeneration.current;
     supabase.auth.getSession().then(async ({ data }) => {
-      if (!active) return;
+      if (!isCurrentInitialRequest()) return;
       const user = data.session?.user;
       setSessionEmail(user?.email ?? null);
       if (user) {
+        returnToAdminIfRequested();
         const { data: roleData } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-        if (active) setAccountRole(roleData?.role ?? null);
+        if (!isCurrentInitialRequest()) return;
+        setAccountRole(roleData?.role ?? null);
         const { data: rawProfile, error: profileError } = await supabase.rpc("get_my_business_profile").maybeSingle();
+        if (!isCurrentInitialRequest()) return;
         if (profileError) toast.error(tRef.current("Impossible de charger les coordonnées professionnelles."));
         const profile = rawProfile as MyBusinessProfile | null;
-        if (active && profile) {
+        if (profile) {
           setProfileName(profile.display_name ?? "");
           setBusinessProfile({ phone: profile.phone ?? "", business_address: profile.business_address ?? "", business_postcode: profile.business_postcode ?? "", business_city: profile.business_city ?? "", business_email: profile.business_email ?? user.email ?? "" });
         }
       }
     });
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT") authGeneration.current += 1;
+      const callbackGeneration = authGeneration.current;
       setSessionEmail(session?.user.email ?? null);
+      if (event === "SIGNED_OUT") {
+        setAccountRole(null);
+        setProfileName("");
+        setBusinessProfile({ phone: "", business_address: "", business_postcode: "", business_city: "", business_email: "" });
+      }
       if (event === "SIGNED_IN" && session?.user) {
-        void supabase.from("profiles").select("role").eq("id", session.user.id).maybeSingle()
-          .then(({ data }) => setAccountRole(data?.role ?? null));
-        void supabase.rpc("get_my_business_profile").maybeSingle()
-          .then(({ data: rawProfile, error }) => { if (error) { toast.error(tRef.current("Impossible de charger les coordonnées professionnelles.")); return; } const data = rawProfile as MyBusinessProfile | null; if (data) {
-            setProfileName(data.display_name ?? "");
-            setBusinessProfile({ phone: data.phone ?? "", business_address: data.business_address ?? "", business_postcode: data.business_postcode ?? "", business_city: data.business_city ?? "", business_email: data.business_email ?? session.user.email ?? "" });
-          } });
+        returnToAdminIfRequested();
+        const signedInUser = session.user;
+        setAccountRole(null);
+        setProfileName("");
+        setBusinessProfile({ phone: "", business_address: "", business_postcode: "", business_city: "", business_email: "" });
+        // Supabase auth callbacks run under an internal lock. Defer follow-up
+        // Auth and RPC requests until that callback has returned.
+        window.setTimeout(() => {
+          if (!active || callbackGeneration !== authGeneration.current) return;
+          void supabase.from("profiles").select("role").eq("id", signedInUser.id).maybeSingle()
+            .then(({ data }) => {
+              if (active && callbackGeneration === authGeneration.current) setAccountRole(data?.role ?? null);
+            });
+          void supabase.rpc("get_my_business_profile").maybeSingle()
+            .then(({ data: rawProfile, error }) => {
+              if (!active || callbackGeneration !== authGeneration.current) return;
+              if (error) { toast.error(tRef.current("Impossible de charger les coordonnées professionnelles.")); return; }
+              const data = rawProfile as MyBusinessProfile | null;
+              if (data) {
+                setProfileName(data.display_name ?? "");
+                setBusinessProfile({ phone: data.phone ?? "", business_address: data.business_address ?? "", business_postcode: data.business_postcode ?? "", business_city: data.business_city ?? "", business_email: data.business_email ?? signedInUser.email ?? "" });
+              }
+            });
+        }, 0);
       }
       if (event === "PASSWORD_RECOVERY") setMode("update");
     });
@@ -79,7 +134,7 @@ function AuthPage() {
       active = false;
       listener.subscription.unsubscribe();
     };
-  }, []);
+  }, [returnToAdminIfRequested]);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -242,3 +297,4 @@ function AuthPage() {
     </div>
   );
 }
+
