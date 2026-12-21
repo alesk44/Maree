@@ -6,7 +6,7 @@ Mise à jour le 21 décembre 2026. Ce tableau sépare le code fusionné, les tes
 
 | Bloc | Statut | Preuve et limite |
 | --- | --- | --- |
-| Code et PR #37 | Fusionné | La révision applicative a été fusionnée par le commit 7d214f5b. Le suivi documentaire est ensuite passé à main dans la PR #38, commit 444a8a23. Le code MFA propose l’enrôlement TOTP, le choix du facteur vérifié, un retour interne vers /admin et une garde contre les réponses de session périmées. |
+| Code et PR #37 | Fusionné | La révision applicative de la PR #37 est 7d214f5b; main est maintenant à 444a8a23 après le commit de fusion documentaire de la PR #38. Le code MFA propose l’enrôlement TOTP, le choix du facteur vérifié, un retour interne vers /admin et une garde contre les réponses de session périmées. |
 | Revue indépendante | Validé | L’agent relecteur n’a relevé aucun problème restant dans les fichiers modifiés. Revue statique; pas de test navigateur OAuth en direct. |
 | CI PR #37 | Validé | Build verification, Marée CI, Verify et Database Contract ont tous terminé avec succès. |
 | CI après fusion | Validé | Runs #783 Build verification, #1301 Marée CI, #1792 Verify et #692 Database Contract réussis sur 7d214f5b. Le contrat DB a utilisé le stack isolé du runner CI. |
