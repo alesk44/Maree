@@ -53,7 +53,7 @@ Les migrations et contrats SQL sont dans `supabase/migrations/` et `supabase/tes
 
 ## Mise en production
 
-Main est sur le commit 7d214f5b après la fusion de la PR #37, qui complète l’enrôlement MFA admin et protège les retours de connexion. Les workflows Build verification, Marée CI, Verify et Database Contract passent sur le commit fusionné.
+Le correctif applicatif de la PR #37 a été fusionné par le commit 7d214f5b, puis les documents de suivi ont été mis à jour par la PR #38 (commit 444a8a23). Ce correctif complète l’enrôlement MFA admin et protège les retours de connexion. Les workflows Build verification, Marée CI, Verify et Database Contract passent sur le commit applicatif fusionné.
 
 Le run de production #343 s’est arrêté à Check production configuration. Checkout, installation, tests, build et Deploy production Worker ont été ignorés; aucun déploiement n’a eu lieu. La dernière observation documentée du Worker public était la version manuelle 698cc068 avec un écran admin de démonstration. Cette version n’a pas été revérifiée dans cette session.
 
